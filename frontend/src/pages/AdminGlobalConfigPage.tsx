@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Card, Form, Input, Button, message, Tabs, Switch,
-  InputNumber, Select, Spin, Alert, Divider, Row, Col, Tag, Space,
+  InputNumber, Select, Spin, Alert, Divider, Row, Col, Tag, Space, Result,
 } from 'antd';
 import { SaveOutlined, ReloadOutlined, GlobalOutlined } from '@ant-design/icons';
 import { systemConfigProxy } from '@/services/configProxy';
@@ -18,16 +18,22 @@ const AdminGlobalConfigPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
   const [rawConfig, setRawConfig] = useState<any>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  Form.useWatch([], form);
+  const isDirty = form.isFieldsTouched();
 
   const loadConfig = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const cfg = await systemConfigProxy.getConfig();
       setRawConfig(cfg);
       // 直接用嵌套结构填充表单
       form.setFieldsValue(cfg);
     } catch (error: any) {
-      message.error('加载配置失败: ' + (error.response?.data?.detail || error.message));
+      const detail = error.response?.data?.detail || error.message || '加载配置失败'
+      setLoadError(detail)
+      message.error('加载配置失败: ' + detail)
     } finally {
       setLoading(false);
     }
@@ -83,6 +89,15 @@ const AdminGlobalConfigPage: React.FC = () => {
           </Space>
         }
       >
+        {isDirty && (
+          <Alert
+            message="您有未保存的更改"
+            description="保存后修改才会生效。"
+            type="warning"
+            showIcon
+            style={{ marginBottom: 24 }}
+          />
+        )}
         <Alert
           message="全局配置说明"
           description="此处配置系统默认值。用户未自定义某项时将使用这里的值；用户自定义的配置优先级更高。"
@@ -91,7 +106,19 @@ const AdminGlobalConfigPage: React.FC = () => {
           style={{ marginBottom: 24 }}
         />
 
-        <Form form={form} layout="vertical">
+        {loadError ? (
+          <Result
+            status="error"
+            title="配置加载失败"
+            subTitle={loadError}
+            extra={
+              <Button type="primary" icon={<ReloadOutlined />} onClick={loadConfig}>
+                重试
+              </Button>
+            }
+          />
+        ) : (
+          <Form form={form} layout="vertical">
           <Tabs
             defaultActiveKey="llm"
             items={[
@@ -549,6 +576,7 @@ const AdminGlobalConfigPage: React.FC = () => {
             ]}
           />
         </Form>
+        )}
       </Card>
     </div>
   );

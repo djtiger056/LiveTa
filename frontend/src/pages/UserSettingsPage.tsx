@@ -16,6 +16,7 @@ import {
   Tabs,
   Typography,
   message,
+  Result,
 } from 'antd'
 import {
   DeleteOutlined,
@@ -165,9 +166,12 @@ const UserSettingsPage: React.FC = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>()
   const [templateName, setTemplateName] = useState('')
   const [rawConfig, setRawConfig] = useState<Record<string, any> | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const { refreshUser } = useAuth()
   const currentProvider = Form.useWatch(['llm', 'provider'], form)
   const authEnabled = Form.useWatch(['auth', 'ui_auth', 'enabled'], form)
+  Form.useWatch([], form)
+  const isDirty = form.isFieldsTouched()
 
   const providerMeta = useMemo(
     () => llmProviderOptions.find((item) => item.value === currentProvider),
@@ -176,6 +180,7 @@ const UserSettingsPage: React.FC = () => {
 
   const load = async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const [cfg, auth] = await Promise.all([
         configApi.getConfig(),
@@ -190,7 +195,9 @@ const UserSettingsPage: React.FC = () => {
       setSelectedTemplateId(undefined)
       setTemplateName('')
     } catch (error: any) {
-      message.error(error.response?.data?.detail || '加载配置失败')
+      const detail = error.response?.data?.detail || '加载配置失败'
+      setLoadError(detail)
+      message.error(detail)
     } finally {
       setLoading(false)
     }
@@ -342,6 +349,15 @@ const UserSettingsPage: React.FC = () => {
             </Space>
           }
         >
+          {isDirty && (
+            <Alert
+              message="您有未保存的更改"
+              description="保存后修改才会生效。"
+              type="warning"
+              showIcon
+              style={{ marginBottom: 20 }}
+            />
+          )}
           <Alert
             message="当前页面使用 data/personal/config.yaml 作为唯一配置来源。修改适配器连接参数后，部分后台连接可能需要重启服务。"
             description="LLM 模板会跟随当前配置一起保存，方便快速切换不同提供商、模型和密钥组合。"
@@ -350,7 +366,19 @@ const UserSettingsPage: React.FC = () => {
             style={{ marginBottom: 20 }}
           />
 
-          <Form form={form} layout="vertical">
+          {loadError ? (
+            <Result
+              status="error"
+              title="配置加载失败"
+              subTitle={loadError}
+              extra={
+                <Button type="primary" icon={<ReloadOutlined />} onClick={load}>
+                  重试
+                </Button>
+              }
+            />
+          ) : (
+            <Form form={form} layout="vertical">
             <Tabs
               items={[
                 {
@@ -362,7 +390,7 @@ const UserSettingsPage: React.FC = () => {
                         <Switch checkedChildren="启用" unCheckedChildren="关闭" />
                       </Form.Item>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={['auth', 'ui_auth', 'username']}
                             label="管理账号"
@@ -371,7 +399,7 @@ const UserSettingsPage: React.FC = () => {
                             <Input autoComplete="username" />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={['auth', 'ui_auth', 'password']}
                             label="管理密码"
@@ -591,6 +619,7 @@ const UserSettingsPage: React.FC = () => {
               ]}
             />
           </Form>
+          )}
         </Card>
       </Spin>
     </div>
