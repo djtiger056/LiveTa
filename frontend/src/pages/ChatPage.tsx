@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Card, Input, message, Spin } from 'antd'
+import { Alert, Button, Input, message, Spin } from 'antd'
 import { RobotOutlined, SendOutlined, UserOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { GlassPage, GlassCard } from '@/components/ui'
+import { motion } from 'framer-motion'
 
 import { proactiveApi } from '@/services/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -290,16 +292,17 @@ const ChatPage: React.FC = () => {
   }
 
   return (
-    <Card title="聊天测试" style={{ height: 'calc(100vh - 200px)' }}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 12 }}
-        message={`当前用户: ${user?.nickname || user?.username || "未登录"} (ID: ${userId})`}
-        description="聊天时将使用你的个人配置。如需修改配置，请前往「我的设置」页面。"
-      />
-      <div className="chat-messages" style={{ height: 'calc(100% - 120px)', overflowY: 'auto', padding: '16px' }}>
-        {messages.map((msg) => (
+    <GlassPage>
+      <GlassCard title="聊天测试" style={{ height: 'calc(100vh - 200px)' }}>
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`当前用户: ${user?.nickname || user?.username || "未登录"} (ID: ${userId})`}
+          description="聊天时将使用你的个人配置。如需修改配置，请前往「我的设置」页面。"
+        />
+        <div className="chat-messages" style={{ height: 'calc(100% - 120px)', overflowY: 'auto', padding: '16px' }}>
+          {messages.map((msg) => (
           <div
             key={msg.id}
             className={`message-item ${msg.role === 'user' ? 'message-user' : 'message-bot'}`}
@@ -426,7 +429,8 @@ const ChatPage: React.FC = () => {
           </Button>
         </div>
       </div>
-    </Card>
+      </GlassCard>
+    </GlassPage>
   )
 }
 

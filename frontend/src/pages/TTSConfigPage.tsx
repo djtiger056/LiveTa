@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
-  Card,
   Form,
   Input,
   InputNumber,
@@ -19,9 +18,11 @@ import {
   Tooltip
 } from 'antd'
 import { ExperimentOutlined, PlayCircleOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { motion } from 'framer-motion'
 import { ASRConfig, TTSConfig, VoiceCharacter } from '@/types'
 import { asrApi, ttsApi } from '@/services/api'
 import { ttsConfigProxy, asrConfigProxy } from '@/services/configProxy'
+import { GlassCard, GlassPage } from '@/components/ui'
 
 const { Option } = Select
 const { Title, Text } = Typography
@@ -50,18 +51,19 @@ const renderASRSection = (
   handleTestASRConnection: () => Promise<void>,
   handleSaveASR: () => Promise<void>
 ) => (
-  <Card
+  <GlassCard
     title="ASR 语音识别配置"
-    loading={asrLoading}
     extra={
-      <Space>
-        <Button icon={<ExperimentOutlined />} onClick={handleTestASRConnection} loading={asrTesting}>
-          测试连接
-        </Button>
-        <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveASR} loading={asrSaving}>
-          保存配置
-        </Button>
-      </Space>
+      <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+        <Space>
+          <Button icon={<ExperimentOutlined />} onClick={handleTestASRConnection} loading={asrTesting}>
+            测试连接
+          </Button>
+          <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveASR} loading={asrSaving}>
+            保存配置
+          </Button>
+        </Space>
+      </motion.div>
     }
   >
     <Form form={asrForm} layout="vertical">
@@ -256,7 +258,7 @@ const renderASRSection = (
         </>
       )}
     </Form>
-  </Card>
+  </GlassCard>
 )
 
 
@@ -556,7 +558,12 @@ const TTSConfigPage: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <GlassPage>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
       <Tabs
         defaultActiveKey="tts"
         items={[
@@ -564,21 +571,22 @@ const TTSConfigPage: React.FC = () => {
             key: 'tts',
             label: 'TTS 语音合成配置',
             children: (
-              <Card
+              <GlassCard
                 title="TTS 语音合成配置"
-                loading={ttsLoading}
                 extra={
-                  <Space>
-                    <Button icon={<ExperimentOutlined />} onClick={handleTestTTSConnection} loading={ttsTesting}>
-                      测试连接
-                    </Button>
-                    <Button icon={<PlayCircleOutlined />} onClick={handleSynthesize} loading={synthesizing}>
-                      测试听例句
-                    </Button>
-                    <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTTS} loading={ttsSaving}>
-                      保存配置
-                    </Button>
-                  </Space>
+                  <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                    <Space>
+                      <Button icon={<ExperimentOutlined />} onClick={handleTestTTSConnection} loading={ttsTesting}>
+                        测试连接
+                      </Button>
+                      <Button icon={<PlayCircleOutlined />} onClick={handleSynthesize} loading={synthesizing}>
+                        测试听例句
+                      </Button>
+                      <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTTS} loading={ttsSaving}>
+                        保存配置
+                      </Button>
+                    </Space>
+                  </motion.div>
                 }
               >
                 <Form form={ttsForm} layout="vertical">
@@ -1091,7 +1099,7 @@ const TTSConfigPage: React.FC = () => {
                     </audio>
                   </div>
                 )}
-              </Card>
+              </GlassCard>
             ),
           },
           {
@@ -1109,7 +1117,8 @@ const TTSConfigPage: React.FC = () => {
           },
         ]}
       />
-    </div>
+      </motion.div>
+    </GlassPage>
   )
 }
 

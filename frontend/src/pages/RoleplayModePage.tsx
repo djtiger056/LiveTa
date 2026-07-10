@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, Button, Card, Form, Input, message, Radio, Space, Spin, Typography } from 'antd'
+import { Alert, Button, Form, Input, message, Radio, Space, Spin, Typography } from 'antd'
 import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { GlassPage, GlassCard } from '@/components/ui'
+import { motion } from 'framer-motion'
 
 import { promptApi, userConfigApi, UserConfig } from '@/services/api'
 
@@ -93,16 +95,22 @@ const RoleplayModePage: React.FC = () => {
 
   if (loading) {
     return (
-      <Card>
-        <Spin /> <span style={{ marginLeft: 8 }}>加载中...</span>
-      </Card>
+      <GlassPage>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <GlassCard>
+            <Spin /> <span style={{ marginLeft: 8 }}>加载中...</span>
+          </GlassCard>
+        </motion.div>
+      </GlassPage>
     )
   }
 
   return (
-    <Card
-      title="情景模式"
-      extra={
+    <GlassPage>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <GlassCard
+          title="情景模式"
+          extra={
         <Space>
           <Button icon={<ReloadOutlined />} onClick={handleResetPrompt} disabled={saving}>
             恢复默认提示词
@@ -155,7 +163,9 @@ const RoleplayModePage: React.FC = () => {
           <TextArea rows={10} style={{ fontFamily: 'monospace' }} />
         </Form.Item>
       </Form>
-    </Card>
+      </GlassCard>
+      </motion.div>
+    </GlassPage>
   )
 }
 

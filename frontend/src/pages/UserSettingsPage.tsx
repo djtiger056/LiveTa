@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
   Button,
-  Card,
   Col,
   Divider,
   Form,
   Input,
   InputNumber,
-  Menu,
   Row,
   Select,
   Space,
@@ -29,9 +27,11 @@ import {
   SafetyOutlined,
   SaveOutlined,
 } from '@ant-design/icons'
+import { motion } from 'framer-motion'
 import api, { configApi } from '@/services/api'
 import { deepMerge } from '@/utils/config'
 import { useAuth } from '../contexts/AuthContext'
+import { GlassCard, GlassPage, SectionMenu } from '@/components/ui'
 
 const { Text } = Typography
 const { TextArea } = Input
@@ -95,10 +95,10 @@ const SectionCard: React.FC<{ id: string; title: string; children: React.ReactNo
   title,
   children,
 }) => (
-  <div id={id} style={{ scrollMarginTop: 24, marginBottom: 24 }}>
-    <Card title={title} styles={{ header: { fontWeight: 600 } }}>
+  <div id={id} style={{ scrollMarginTop: 24 }}>
+    <GlassCard title={title}>
       {children}
-    </Card>
+    </GlassCard>
   </div>
 )
 
@@ -370,10 +370,18 @@ const UserSettingsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <GlassPage>
       <Spin spinning={loading}>
-        <Card
-          title="系统配置"
+        <GlassCard
+          title={
+            <motion.span
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4 }}
+            >
+              系统配置
+            </motion.span>
+          }
           extra={
             <Space>
               <Button icon={<ReloadOutlined />} onClick={load}>刷新</Button>
@@ -382,13 +390,19 @@ const UserSettingsPage: React.FC = () => {
           }
         >
           {isDirty && (
-            <Alert
-              message="您有未保存的更改"
-              description="保存后修改才会生效。"
-              type="warning"
-              showIcon
-              style={{ marginBottom: 20 }}
-            />
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Alert
+                message="您有未保存的更改"
+                description="保存后修改才会生效。"
+                type="warning"
+                showIcon
+                style={{ marginBottom: 20 }}
+              />
+            </motion.div>
           )}
           <Alert
             message="当前页面使用 data/personal/config.yaml 作为唯一配置来源。修改适配器连接参数后，部分后台连接可能需要重启服务。"
@@ -412,22 +426,14 @@ const UserSettingsPage: React.FC = () => {
           ) : (
             <Row gutter={[24, 24]}>
               <Col xs={24} lg={5}>
-                <div style={{ position: 'sticky', top: 24 }}>
-                  <Menu
-                    mode="vertical"
-                    selectedKeys={[activeSection]}
-                    items={sectionItems.map((item) => ({
-                      key: item.key,
-                      icon: item.icon,
-                      label: item.label,
-                    }))}
-                    onClick={({ key }) => {
-                      setActiveSection(key)
-                      scrollToSection(key)
-                    }}
-                    style={{ borderRadius: 8 }}
-                  />
-                </div>
+                <SectionMenu
+                  activeKey={activeSection}
+                  items={sectionItems}
+                  onSelect={(key) => {
+                    setActiveSection(key)
+                    scrollToSection(key)
+                  }}
+                />
               </Col>
               <Col xs={24} lg={19}>
                 <Form form={form} layout="vertical">
@@ -458,7 +464,7 @@ const UserSettingsPage: React.FC = () => {
                   </SectionCard>
 
                   <SectionCard id="settings-llm" title="LLM 配置">
-                    <Card size="small" title="LLM 模板" style={{ marginBottom: 16 }}>
+                    <GlassCard size="small" title="LLM 模板" style={{ marginBottom: 16 }} hover={false}>
                       <Row gutter={12} align="bottom">
                         <Col xs={24} md={12}>
                           <Form.Item label="已保存模板" style={{ marginBottom: 12 }}>
@@ -510,7 +516,7 @@ const UserSettingsPage: React.FC = () => {
                           已保存 {llmTemplates.length} 个模板。保存配置后，这些模板会一并写入配置文件。
                         </Text>
                       </div>
-                    </Card>
+                    </GlassCard>
 
                     <Row gutter={16}>
                       <Col xs={24} md={18}>
@@ -572,7 +578,7 @@ const UserSettingsPage: React.FC = () => {
                     <Form.Item name={['adapters', 'console', 'enabled']} label="启用控制台适配器" valuePropName="checked">
                       <Switch />
                     </Form.Item>
-                    <Card size="small" title="QQ" style={{ marginBottom: 16 }}>
+                    <GlassCard size="small" title="QQ" style={{ marginBottom: 16 }} hover={false}>
                       <Form.Item name={['adapters', 'qq', 'enabled']} label="启用 QQ" valuePropName="checked"><Switch /></Form.Item>
                       <Row gutter={16}>
                         <Col xs={24} md={16}><Form.Item name={['adapters', 'qq', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
@@ -580,8 +586,8 @@ const UserSettingsPage: React.FC = () => {
                       </Row>
                       <Form.Item name={['adapters', 'qq', 'access_token']} label="访问令牌"><Input.Password /></Form.Item>
                       <Form.Item name={['adapters', 'qq', 'need_at']} label="群聊需要 @ 机器人" valuePropName="checked"><Switch /></Form.Item>
-                    </Card>
-                    <Card size="small" title="Linyu">
+                    </GlassCard>
+                    <GlassCard size="small" title="Linyu" hover={false}>
                       <Form.Item name={['adapters', 'linyu', 'enabled']} label="启用 Linyu 适配器" valuePropName="checked"><Switch /></Form.Item>
                       <Row gutter={16}>
                         <Col xs={24} md={12}><Form.Item name={['adapters', 'linyu', 'http_host']} label="HTTP 地址"><Input /></Form.Item></Col>
@@ -591,7 +597,7 @@ const UserSettingsPage: React.FC = () => {
                         <Col xs={24} md={12}><Form.Item name={['adapters', 'linyu', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
                         <Col xs={24} md={12}><Form.Item name={['adapters', 'linyu', 'ws_port']} label="WebSocket 端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
                       </Row>
-                    </Card>
+                    </GlassCard>
                   </SectionCard>
 
                   <SectionCard id="settings-message-sending" title="消息策略">
@@ -601,14 +607,14 @@ const UserSettingsPage: React.FC = () => {
                       showIcon
                       style={{ marginBottom: 20 }}
                     />
-                    <Card size="small" title="QQ 分段与防抖" style={{ marginBottom: 16 }}>
+                    <GlassCard size="small" title="QQ 分段与防抖" style={{ marginBottom: 16 }} hover={false}>
                       {renderSegmentConfig('qq')}
                       {renderDebounceConfig('qq')}
-                    </Card>
-                    <Card size="small" title="Linyu 分段与防抖">
+                    </GlassCard>
+                    <GlassCard size="small" title="Linyu 分段与防抖" hover={false}>
                       {renderSegmentConfig('linyu')}
                       {renderDebounceConfig('linyu')}
-                    </Card>
+                    </GlassCard>
                   </SectionCard>
 
                   <SectionCard id="settings-daily-schedule" title="作息生成">
@@ -644,9 +650,9 @@ const UserSettingsPage: React.FC = () => {
               </Col>
             </Row>
           )}
-        </Card>
+        </GlassCard>
       </Spin>
-    </div>
+    </GlassPage>
   )
 }
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   Alert,
   Button,
@@ -17,6 +18,7 @@ import {
   message,
 } from 'antd'
 import { ExperimentOutlined, VideoCameraOutlined } from '@ant-design/icons'
+import { GlassPage, GlassCard } from '@/components/ui'
 import { videoGenApi } from '@/services/api'
 import { videoGenConfigProxy } from '@/services/configProxy'
 
@@ -193,15 +195,20 @@ const VideoGenPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <Title level={2}>
-        <VideoCameraOutlined /> 视频生成配置
-      </Title>
+    <GlassPage>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <Title level={2}>
+          <VideoCameraOutlined /> 视频生成配置
+        </Title>
 
-      <Row gutter={[24, 24]}>
-        <Col span={16}>
-          <Card title="基础配置" loading={loading}>
-            <Form form={form} layout="vertical" initialValues={defaultConfig} onFinish={saveConfig}>
+        <Row gutter={[24, 24]}>
+          <Col span={16}>
+            <GlassCard title="基础配置" loading={loading}>
+              <Form form={form} layout="vertical" initialValues={defaultConfig} onFinish={saveConfig}>
               <Form.Item name="enabled" label="启用视频生成" valuePropName="checked">
                 <Switch />
               </Form.Item>
@@ -352,7 +359,7 @@ const VideoGenPage: React.FC = () => {
                 </Button>
               </Space>
             </Form>
-          </Card>
+          </GlassCard>
         </Col>
 
         <Col span={8}>
@@ -383,7 +390,8 @@ const VideoGenPage: React.FC = () => {
           </Card>
         </Col>
       </Row>
-    </div>
+    </motion.div>
+  </GlassPage>
   )
 }
 

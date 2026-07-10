@@ -169,7 +169,7 @@ const MainLayout: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider theme="dark" width={200}>
+      <Sider theme="dark" width={200} className="glass-sider">
         <div className="logo">
           <RobotOutlined /> LiveTa
         </div>
@@ -181,16 +181,15 @@ const MainLayout: React.FC = () => {
           onClick={handleMenuClick}
         />
       </Sider>
-      <Layout>
-        <Header style={{ 
-          background: '#fff', 
+      <Layout className="site-layout">
+        <Header style={{
           padding: '0 24px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: '18px',
           fontWeight: 'bold',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+          color: '#f1f5f9',
         }}>
           <span>LiveTa 管理界面</span>
           <Space>

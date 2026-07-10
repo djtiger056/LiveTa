@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Spin, Tag, Tooltip } from 'antd'
+import { GlassPage, GlassCard } from '@/components/ui'
+import { motion } from 'framer-motion'
 import {
   ApiOutlined,
   CloudServerOutlined,
@@ -420,7 +422,7 @@ const DashboardPage: React.FC = () => {
   const activeCount = adapterEntries.filter(([, v]) => v).length
 
   return (
-    <div className="dash-root">
+    <GlassPage className="dash-root">
       {/* ── Hero 头部 ── */}
       <div className="dash-hero">
         <div className="dash-hero-left">
@@ -586,7 +588,7 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </GlassPage>
   )
 }
 

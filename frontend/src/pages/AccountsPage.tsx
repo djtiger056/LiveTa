@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Button,
-  Card,
   Form,
   Input,
   Modal,
@@ -15,6 +14,8 @@ import {
   message,
 } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { GlassPage, GlassCard } from '@/components/ui'
+import { motion } from 'framer-motion'
 import { accountsApi, ExternalAccount, LinyuAIAccount } from '../services/api'
 
 const { Text } = Typography
@@ -245,9 +246,10 @@ const AccountsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <Card
+    <GlassPage>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <GlassCard
           title="用户账号"
           extra={
             <Space>
@@ -289,9 +291,9 @@ const AccountsPage: React.FC = () => {
             ]}
             pagination={{ pageSize: 8 }}
           />
-        </Card>
+        </GlassCard>
 
-        <Card
+        <GlassCard
           title="伴侣账号"
           extra={
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openAIModal()}>
@@ -347,9 +349,9 @@ const AccountsPage: React.FC = () => {
             ]}
             pagination={{ pageSize: 8 }}
           />
-        </Card>
+        </GlassCard>
 
-        <Card title="绑定关系">
+        <GlassCard title="绑定关系">
           <Table
             rowKey="id"
             loading={loading}
@@ -381,8 +383,9 @@ const AccountsPage: React.FC = () => {
             ]}
             pagination={false}
           />
-        </Card>
+        </GlassCard>
       </Space>
+      </motion.div>
 
       <Modal
         title={editingAccount ? '编辑用户账号' : '添加用户账号'}
@@ -451,7 +454,7 @@ const AccountsPage: React.FC = () => {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </GlassPage>
   )
 }
 

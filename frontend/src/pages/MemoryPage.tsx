@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { 
   Card, 
   Form, 
@@ -30,6 +31,7 @@ import {
   EyeOutlined,
   ReloadOutlined
 } from '@ant-design/icons'
+import { GlassPage, GlassCard } from '@/components/ui'
 import { memoryApi, userConfigApi, UserConfig } from '@/services/api'
 
 const { TabPane } = Tabs
@@ -1085,9 +1087,14 @@ const MemoryPage: React.FC = () => {
   ]
 
   return (
-    <div style={{ padding: '0 24px' }}>
-      <h1>记忆系统管理</h1>
-      <div style={{ marginBottom: 16 }}>
+    <GlassPage>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <h1>记忆系统管理</h1>
+        <div style={{ marginBottom: 16 }}>
         <Space wrap>
           <span>选择记忆身份:</span>
           <Select
@@ -1129,7 +1136,7 @@ const MemoryPage: React.FC = () => {
         <TabPane tab="配置" key="config">
           <Row gutter={[16, 16]}>
             <Col span={16}>
-              <Card title="记忆系统配置" extra={
+              <GlassCard title="记忆系统配置" extra={
                 <Space>
                   <Button
                     type="primary"
@@ -1565,7 +1572,7 @@ const MemoryPage: React.FC = () => {
                     </Col>
                   </Row>
                 </Form>
-              </Card>
+              </GlassCard>
             </Col>
             
             <Col span={8}>
@@ -2133,7 +2140,8 @@ const MemoryPage: React.FC = () => {
           </Row>
         </TabPane>
       </Tabs>
-    </div>
+    </motion.div>
+  </GlassPage>
   )
 }
 

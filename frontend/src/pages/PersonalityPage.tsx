@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Button, Card, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Table, Tag, Typography, message } from 'antd'
+import { Button, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Table, Tag, Typography, message } from 'antd'
 import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { GlassPage, GlassCard } from '@/components/ui'
+import { motion } from 'framer-motion'
 import { accountsApi, CompanionActionCatalogItem, CompanionActionConfig, CompanionActionLog, LinyuAIAccount, promptApi } from '@/services/api'
 
 const { TextArea } = Input
@@ -211,9 +213,10 @@ const PersonalityPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <Card
+    <GlassPage>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <GlassCard
           title="伴侣人设"
           extra={
             <Button icon={<ReloadOutlined />} onClick={loadCompanions} loading={loading}>
@@ -292,9 +295,9 @@ const PersonalityPage: React.FC = () => {
               </Space>
             </Form>
           </Space>
-        </Card>
+        </GlassCard>
 
-        <Card title="伴侣列表">
+        <GlassCard title="伴侣列表">
           <Table
             rowKey="id"
             loading={loading}
@@ -329,9 +332,9 @@ const PersonalityPage: React.FC = () => {
               style: { cursor: 'pointer' },
             })}
           />
-        </Card>
+        </GlassCard>
 
-        <Card title="自主 IM 动作">
+        <GlassCard title="自主 IM 动作">
           <Space direction="vertical" size={12} style={{ width: '100%' }}>
             <Text type="secondary">
               默认运行模式：完全自主执行、静默执行但保留强审计日志。当前目标范围固定为“绑定对象 + 现有好友”。
@@ -378,9 +381,9 @@ const PersonalityPage: React.FC = () => {
               </Button>
             </Form>
           </Space>
-        </Card>
+        </GlassCard>
 
-        <Card title="最近动作日志">
+        <GlassCard title="最近动作日志">
           <Table
             rowKey="id"
             size="small"
@@ -411,9 +414,10 @@ const PersonalityPage: React.FC = () => {
               },
             ]}
           />
-        </Card>
+        </GlassCard>
       </Space>
-    </div>
+      </motion.div>
+    </GlassPage>
   )
 }
 

@@ -2,13 +2,11 @@ import React, { useEffect, useState } from 'react'
 import {
   Alert,
   Button,
-  Card,
   Col,
   Divider,
   Form,
   Input,
   InputNumber,
-  Menu,
   Row,
   Select,
   Space,
@@ -32,6 +30,8 @@ import {
 } from '@ant-design/icons'
 import { systemConfigProxy } from '@/services/configProxy'
 import { deepMerge } from '@/utils/config'
+import { GlassCard, GlassPage, SectionMenu } from '@/components/ui'
+import { motion } from 'framer-motion'
 
 const { Option } = Select
 
@@ -57,10 +57,10 @@ const SectionCard: React.FC<{ id: string; title: string; children: React.ReactNo
   title,
   children,
 }) => (
-  <div id={id} style={{ scrollMarginTop: 24, marginBottom: 24 }}>
-    <Card title={title} styles={{ header: { fontWeight: 600 } }}>
+  <div id={id} style={{ scrollMarginTop: 24 }}>
+    <GlassCard title={title}>
       {children}
-    </Card>
+    </GlassCard>
   </div>
 )
 
@@ -118,14 +118,18 @@ const AdminGlobalConfigPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <GlassPage>
       <Spin spinning={loading}>
-        <Card
+        <GlassCard
           title={
-            <span>
+            <motion.span
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4 }}
+            >
               <GlobalOutlined style={{ marginRight: 8 }} />
               全局默认配置
-            </span>
+            </motion.span>
           }
           extra={
             <Space>
@@ -137,13 +141,19 @@ const AdminGlobalConfigPage: React.FC = () => {
           }
         >
           {isDirty && (
-            <Alert
-              message="您有未保存的更改"
-              description="保存后修改才会生效。"
-              type="warning"
-              showIcon
-              style={{ marginBottom: 24 }}
-            />
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Alert
+                message="您有未保存的更改"
+                description="保存后修改才会生效。"
+                type="warning"
+                showIcon
+                style={{ marginBottom: 24 }}
+              />
+            </motion.div>
           )}
           <Alert
             message="全局配置说明"
@@ -167,22 +177,14 @@ const AdminGlobalConfigPage: React.FC = () => {
           ) : (
             <Row gutter={[24, 24]}>
               <Col xs={24} lg={5}>
-                <div style={{ position: 'sticky', top: 24 }}>
-                  <Menu
-                    mode="vertical"
-                    selectedKeys={[activeSection]}
-                    items={sectionItems.map((item) => ({
-                      key: item.key,
-                      icon: item.icon,
-                      label: item.label,
-                    }))}
-                    onClick={({ key }) => {
-                      setActiveSection(key)
-                      scrollToSection(key)
-                    }}
-                    style={{ borderRadius: 8 }}
-                  />
-                </div>
+                <SectionMenu
+                  activeKey={activeSection}
+                  items={sectionItems}
+                  onSelect={(key) => {
+                    setActiveSection(key)
+                    scrollToSection(key)
+                  }}
+                />
               </Col>
               <Col xs={24} lg={19}>
                 <Form form={form} layout="vertical">
@@ -228,30 +230,32 @@ const AdminGlobalConfigPage: React.FC = () => {
                       style={{ marginBottom: 20 }}
                     />
 
-                    <Card
+                    <GlassCard
                       size="small"
-                      style={{ marginBottom: 16, borderRadius: 8 }}
+                      style={{ marginBottom: 16 }}
                       title={<Space>🖥️ 控制台适配器 <Tag color="default">调试用</Tag></Space>}
                       extra={
                         <Form.Item name={['adapters', 'console', 'enabled']} valuePropName="checked" noStyle>
                           <Switch checkedChildren="已启用" unCheckedChildren="已禁用" />
                         </Form.Item>
                       }
+                      hover={false}
                     >
                       <span style={{ color: '#888', fontSize: 13 }}>
                         在后端终端中直接输入消息与机器人对话，适合本地调试，无需额外配置。
                       </span>
-                    </Card>
+                    </GlassCard>
 
-                    <Card
+                    <GlassCard
                       size="small"
-                      style={{ marginBottom: 16, borderRadius: 8 }}
+                      style={{ marginBottom: 16 }}
                       title={<Space>🐧 QQ 适配器 <Tag color="blue">NapCat / OneBot</Tag></Space>}
                       extra={
                         <Form.Item name={['adapters', 'qq', 'enabled']} valuePropName="checked" noStyle>
                           <Switch checkedChildren="已启用" unCheckedChildren="已禁用" />
                         </Form.Item>
                       }
+                      hover={false}
                     >
                       <Form.Item noStyle shouldUpdate={(p, c) =>
                         p?.adapters?.qq?.enabled !== c?.adapters?.qq?.enabled
@@ -368,17 +372,18 @@ const AdminGlobalConfigPage: React.FC = () => {
                           <span style={{ color: '#aaa', fontSize: 13 }}>启用后展开详细配置</span>
                         )}
                       </Form.Item>
-                    </Card>
+                    </GlassCard>
 
-                    <Card
+                    <GlassCard
                       size="small"
-                      style={{ marginBottom: 16, borderRadius: 8 }}
+                      style={{ marginBottom: 16 }}
                       title={<Space>💬 Linyu 适配器 <Tag color="purple">Linyu IM</Tag></Space>}
                       extra={
                         <Form.Item name={['adapters', 'linyu', 'enabled']} valuePropName="checked" noStyle>
                           <Switch checkedChildren="已启用" unCheckedChildren="已禁用" />
                         </Form.Item>
                       }
+                      hover={false}
                     >
                       <Form.Item noStyle shouldUpdate={(p, c) =>
                         p?.adapters?.linyu?.enabled !== c?.adapters?.linyu?.enabled
@@ -503,7 +508,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                           <span style={{ color: '#aaa', fontSize: 13 }}>启用后展开详细配置</span>
                         )}
                       </Form.Item>
-                    </Card>
+                    </GlassCard>
                   </SectionCard>
 
                   <SectionCard id="global-tts" title="TTS">
@@ -588,9 +593,9 @@ const AdminGlobalConfigPage: React.FC = () => {
               </Col>
             </Row>
           )}
-        </Card>
+        </GlassCard>
       </Spin>
-    </div>
+    </GlassPage>
   )
 }
 

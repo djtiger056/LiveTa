@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   Card,
   Form,
@@ -19,6 +20,7 @@ import {
   Upload,
 } from 'antd';
 import { PictureOutlined, ExperimentOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
+import { GlassPage, GlassCard } from '@/components/ui';
 import { imageGenApi } from '@/services/api';
 import { imageGenConfigProxy } from '@/services/configProxy';
 import { Link } from 'react-router-dom';
@@ -746,27 +748,32 @@ const ImageGenPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px' }}>
-      <Title level={2}>
-        <PictureOutlined /> 图像生成配置
-      </Title>
+    <GlassPage>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <Title level={2}>
+          <PictureOutlined /> 图像生成配置
+        </Title>
 
-      <Alert
-        message="多用户提示"
-        description={
-          <div>
-            此页面为<strong>全局</strong>图像生成配置；如需为不同用户设置不同的生图提供商/模型/密钥，请到 <Link to="/user-config">个人配置</Link> 页面配置。
-          </div>
-        }
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-      />
+        <Alert
+          message="多用户提示"
+          description={
+            <div>
+              此页面为<strong>全局</strong>图像生成配置；如需为不同用户设置不同的生图提供商/模型/密钥，请到 <Link to="/user-config">个人配置</Link> 页面配置。
+            </div>
+          }
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
 
-      <Row gutter={[24, 24]}>
-        <Col span={16}>
-          <Card title="基础配置" loading={loading}>
-            <Form form={form} layout="vertical" initialValues={config} onFinish={saveConfig}>
+        <Row gutter={[24, 24]}>
+          <Col span={16}>
+            <GlassCard title="基础配置" loading={loading}>
+              <Form form={form} layout="vertical" initialValues={config} onFinish={saveConfig}>
               <Form.Item name="enabled" label="启用图像生成" valuePropName="checked">
                 <Switch />
               </Form.Item>
@@ -827,7 +834,7 @@ const ImageGenPage: React.FC = () => {
                 </Space>
               </Form.Item>
             </Form>
-          </Card>
+          </GlassCard>
         </Col>
 
         <Col span={8}>
@@ -931,7 +938,8 @@ const ImageGenPage: React.FC = () => {
           </Card>
         </Col>
       </Row>
-    </div>
+    </motion.div>
+  </GlassPage>
   );
 };
 

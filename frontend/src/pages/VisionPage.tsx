@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   Card,
   Form,
@@ -19,6 +20,7 @@ import {
   Tag
 } from 'antd';
 import { EyeOutlined, ExperimentOutlined, CameraOutlined } from '@ant-design/icons';
+import { GlassPage, GlassCard } from '@/components/ui';
 import { visionApi } from '@/services/api';
 import { visionConfigProxy } from '@/services/configProxy';
 
@@ -132,20 +134,25 @@ const VisionPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px' }}>
-      <Title level={2}>
-        <EyeOutlined /> 视觉识别配置
-      </Title>
-      
-      <Row gutter={[24, 24]}>
-        <Col span={16}>
-          <Card title="基础配置" loading={loading}>
-            <Form
-              form={form}
-              layout="vertical"
-              initialValues={config}
-              onFinish={saveConfig}
-            >
+    <GlassPage>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <Title level={2}>
+          <EyeOutlined /> 视觉识别配置
+        </Title>
+
+        <Row gutter={[24, 24]}>
+          <Col span={16}>
+            <GlassCard title="基础配置" loading={loading}>
+              <Form
+                form={form}
+                layout="vertical"
+                initialValues={config}
+                onFinish={saveConfig}
+              >
               <Tabs defaultActiveKey="basic">
                 <Tabs.TabPane tab="基础设置" key="basic">
                   <Form.Item
@@ -281,7 +288,7 @@ const VisionPage: React.FC = () => {
                 </Space>
               </Form.Item>
             </Form>
-          </Card>
+          </GlassCard>
         </Col>
 
         <Col span={8}>
@@ -369,7 +376,8 @@ const VisionPage: React.FC = () => {
           </Card>
         </Col>
       </Row>
-    </div>
+    </motion.div>
+  </GlassPage>
   );
 };
 

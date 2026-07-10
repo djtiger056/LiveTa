@@ -662,3 +662,352 @@ html, body {
 .dash-retry-btn:hover {
   background: rgba(239, 68, 68, 0.25);
 }
+
+/* ═══════════════════════════════════════════════════════════
+   LiveTa Global — 深色毛玻璃主题
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  /* 背景 */
+  --bg-primary: #0b0f1a;
+  --bg-secondary: #111827;
+  --bg-elevated: #151b2b;
+  --bg-glass: rgba(21, 27, 43, 0.72);
+  --bg-glass-hover: rgba(30, 41, 59, 0.86);
+  /* 文字 */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  /* 强调色 */
+  --accent-cyan: #22d3ee;
+  --accent-purple: #a78bfa;
+  --accent-green: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  /* 边框 */
+  --border-glass: rgba(148, 163, 184, 0.1);
+  --border-glass-strong: rgba(148, 163, 184, 0.16);
+  /* 阴影 */
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* 全局深色底 */
+body,
+#root {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Layout 全局 */
+.ant-layout {
+  background: var(--bg-primary) !important;
+}
+
+.site-layout {
+  background: var(--bg-primary) !important;
+}
+
+.site-layout .ant-layout-header {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-bottom: 1px solid var(--border-glass);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.site-layout .site-layout-background {
+  background: var(--bg-primary);
+}
+
+/* 侧边栏玻璃 */
+.glass-sider {
+  background: linear-gradient(180deg, rgba(12, 18, 34, 0.98) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+  border-right: 1px solid var(--border-glass);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+}
+
+.glass-sider .ant-layout-sider-children {
+  background: transparent;
+}
+
+.glass-sider .ant-menu {
+  background: transparent;
+  border: none;
+}
+
+.glass-sider .ant-menu-item {
+  margin: 6px 12px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.glass-sider .ant-menu-item:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.glass-sider .ant-menu-item-selected {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.15), rgba(167, 139, 250, 0.1)) !important;
+  color: var(--accent-cyan) !important;
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.12);
+}
+
+.glass-sider .ant-menu-item-selected .anticon {
+  color: var(--accent-cyan);
+}
+
+/* 页面容器 */
+.glass-page {
+  min-height: calc(100vh - 120px);
+  padding: 24px;
+  color: var(--text-primary);
+}
+
+/* 玻璃卡片 */
+.glass-card {
+  background: linear-gradient(160deg, var(--bg-glass) 0%, rgba(17, 24, 39, 0.9) 100%) !important;
+  border: 1px solid var(--border-glass) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--shadow-glass) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-primary);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card > .ant-card-head {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-glass);
+  color: var(--text-primary);
+}
+
+.glass-card > .ant-card-head-title,
+.glass-card > .ant-card-extra {
+  color: var(--text-primary);
+}
+
+.glass-card > .ant-card-body {
+  background: transparent;
+}
+
+.glass-card:hover {
+  border-color: var(--border-glass-strong) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 小节菜单 */
+.glass-section-menu-wrapper {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+  padding: 10px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-section-menu {
+  background: transparent;
+  border: none;
+}
+
+.glass-section-menu .ant-menu-item {
+  border-radius: 10px;
+  margin: 4px 0;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.glass-section-menu .ant-menu-item:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.glass-section-menu .ant-menu-item-selected {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.18), rgba(167, 139, 250, 0.12)) !important;
+  color: var(--accent-cyan) !important;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.1);
+}
+
+.glass-section-menu .ant-menu-item-selected .anticon {
+  color: var(--accent-cyan);
+}
+
+/* 表单组件深色适配 */
+.ant-form-item-label > label {
+  color: var(--text-primary);
+}
+
+.ant-form-item-help,
+.ant-form-item-explain {
+  color: var(--text-secondary);
+}
+
+.ant-input,
+.ant-input-password,
+.ant-input-number,
+.ant-select .ant-select-selector,
+.ant-select-multiple .ant-select-selector,
+.ant-picker {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--border-glass) !important;
+  color: var(--text-primary) !important;
+  border-radius: 10px !important;
+}
+
+.ant-input::placeholder,
+.ant-input-number::placeholder,
+.ant-select .ant-select-selection-placeholder {
+  color: var(--text-muted) !important;
+}
+
+.ant-input:hover,
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-number:hover,
+.ant-input-number:focus,
+.ant-input-number-focused,
+.ant-select:hover .ant-select-selector,
+.ant-select-open .ant-select-selector {
+  border-color: var(--accent-cyan) !important;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.15) !important;
+}
+
+.ant-select-dropdown {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  box-shadow: var(--shadow-glass);
+}
+
+.ant-select-item {
+  color: var(--text-secondary);
+}
+
+.ant-select-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ant-select-item-option-selected {
+  background: rgba(34, 211, 238, 0.12) !important;
+  color: var(--accent-cyan) !important;
+}
+
+/* 按钮 */
+.ant-btn {
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.ant-btn-primary {
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+  border: none;
+  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.2);
+}
+
+.ant-btn-primary:hover {
+  box-shadow: 0 6px 24px rgba(34, 211, 238, 0.35);
+  transform: translateY(-1px);
+}
+
+.ant-btn-default {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-glass);
+  color: var(--text-primary);
+}
+
+.ant-btn-default:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Switch */
+.ant-switch {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.ant-switch-checked {
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple)) !important;
+}
+
+/* Alert */
+.ant-alert {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+}
+
+.ant-alert-message {
+  color: var(--text-primary);
+}
+
+.ant-alert-description {
+  color: var(--text-secondary);
+}
+
+.ant-alert-info {
+  border-color: rgba(34, 211, 238, 0.2);
+}
+
+.ant-alert-warning {
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.ant-alert-error {
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.ant-alert-success {
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+/* Result */
+.ant-result-title {
+  color: var(--text-primary);
+}
+
+.ant-result-subtitle {
+  color: var(--text-secondary);
+}
+
+/* Tag */
+.ant-tag {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-glass);
+  color: var(--text-secondary);
+  border-radius: 8px;
+}
+
+/* Divider */
+.ant-divider-plain {
+  color: var(--text-secondary) !important;
+  border-color: var(--border-glass) !important;
+}
+
+/* 表格/列表等通用卡片 */
+.ant-card {
+  background: var(--bg-glass);
+  border-color: var(--border-glass);
+  border-radius: 16px;
+}
+
+.ant-card-head {
+  background: transparent;
+  border-bottom-color: var(--border-glass);
+  color: var(--text-primary);
+}
+
+.ant-card-body {
+  color: var(--text-primary);
+}
+
+/* 通用文字 */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-primary);
+}
+
+p {
+  color: var(--text-secondary);
+}
