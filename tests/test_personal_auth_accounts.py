@@ -1,6 +1,12 @@
 from pathlib import Path
 
 from backend.accounts import AccountRegistry
+from backend.api.accounts import (
+    LegacyLinyuAIAccountRequest,
+    LegacyLinyuAIAccountUpdateRequest,
+    create_linyu_ai_account,
+    update_linyu_ai_account,
+)
 
 
 def test_account_registry_crud(tmp_path: Path):
@@ -153,3 +159,81 @@ def test_resolve_legacy_linyu_ai_prompt_identity(tmp_path: Path):
         )
 
     assert registry.resolve_legacy_linyu_ai_companion_id(9) == companion["id"]
+
+
+async def _noop_resolve(payload, existing=None):
+    return payload
+
+
+def test_legacy_linyu_ai_create_compat_uses_account_name_payload(monkeypatch):
+    captured = {}
+
+    def fake_upsert_linyu_ai_account(**kwargs):
+        captured.update(kwargs)
+        return {"id": 1, **kwargs}
+
+    async def run():
+        request = LegacyLinyuAIAccountRequest(
+            companion_name="小雨",
+            account_name="bot-rain",
+            password="pw",
+            bound_account_ids=[1, 2],
+            enabled=True,
+        )
+        return await create_linyu_ai_account(request)
+
+    monkeypatch.setattr("backend.api.accounts.account_registry.upsert_linyu_ai_account", fake_upsert_linyu_ai_account)
+    monkeypatch.setattr("backend.api.accounts._resolve_ai_remote_user_id", _noop_resolve)
+    monkeypatch.setattr("backend.api.accounts._refresh_linyu_sessions", lambda: None)
+
+    import asyncio
+
+    result = asyncio.run(run())
+    assert captured["account_name"] == "bot-rain"
+    assert captured["password"] == "pw"
+    assert captured["bound_account_ids"] == [1, 2]
+    assert result["account_name"] == "bot-rain"
+
+
+def test_legacy_linyu_ai_update_compat_uses_account_name_payload(monkeypatch):
+    captured = {}
+
+    def fake_get_linyu_ai_account(_ai_account_id):
+        return {
+            "id": 7,
+            "companion_name": "旧小雨",
+            "account_name": "old-bot",
+            "password": "old-pw",
+            "enabled": True,
+            "bound_account_ids": [1],
+            "metadata": {},
+        }
+
+    def fake_update_linyu_ai_account(ai_account_id, payload):
+        captured["ai_account_id"] = ai_account_id
+        captured["payload"] = payload
+        return {"id": ai_account_id, **payload}
+
+    async def run():
+        request = LegacyLinyuAIAccountUpdateRequest(
+            account_name="bot-rain",
+            password="new-pw",
+            bound_account_ids=[2],
+            enabled=False,
+        )
+        return await update_linyu_ai_account(7, request)
+
+    monkeypatch.setattr("backend.api.accounts.account_registry.get_linyu_ai_account", fake_get_linyu_ai_account)
+    monkeypatch.setattr("backend.api.accounts.account_registry.update_linyu_ai_account", fake_update_linyu_ai_account)
+    monkeypatch.setattr("backend.api.accounts._resolve_ai_remote_user_id", _noop_resolve)
+    monkeypatch.setattr("backend.api.accounts._refresh_linyu_sessions", lambda: None)
+
+    import asyncio
+
+    result = asyncio.run(run())
+    assert captured["ai_account_id"] == 7
+    assert captured["payload"]["account_name"] == "bot-rain"
+    assert captured["payload"]["password"] == "new-pw"
+    assert captured["payload"]["bound_account_ids"] == [2]
+    assert captured["payload"]["enabled"] is False
+    assert result["account_name"] == "bot-rain"

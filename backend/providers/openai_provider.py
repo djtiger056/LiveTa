@@ -2,7 +2,8 @@ import aiohttp
 from aiohttp import ClientTimeout
 import asyncio
 import json
-from typing import Dict, Any, AsyncGenerator
+from copy import deepcopy
+from typing import Dict, Any, AsyncGenerator, Optional
 from .base import BaseLLMProvider
 from ..config import config
 from ..utils.llm_payload_logger import record_payload
@@ -70,21 +71,112 @@ class OpenAIProvider(BaseLLMProvider):
             'Authorization': f'Bearer {self.api_key}',
             'Content-Type': 'application/json'
         }
-    
-    async def chat(self, messages: list, **kwargs) -> str:
-        """发送聊天消息并获取回复（带重试机制）"""
-        url = f"{self.api_base}/chat/completions"
-        prompt_trace = kwargs.pop("prompt_trace", None)
 
-        data = {
+    def _extract_text_from_content(self, content: Any) -> str:
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            parts = []
+            for item in content:
+                text = self._extract_text_from_content(item)
+                if text:
+                    parts.append(text)
+            return "\n".join(part for part in parts if part).strip()
+        if isinstance(content, dict):
+            content_type = str(content.get("type") or "").strip().lower()
+            if content_type in {"text", "output_text"}:
+                text_value = content.get("text")
+                if isinstance(text_value, dict):
+                    return str(text_value.get("value") or "").strip()
+                return str(text_value or "").strip()
+            for key in ("text", "value", "content", "output_text", "reasoning_content"):
+                value = content.get(key)
+                if value is None:
+                    continue
+                extracted = self._extract_text_from_content(value)
+                if extracted:
+                    return extracted
+        return ""
+
+    def _extract_message_text(self, result: Dict[str, Any]) -> str:
+        choices = result.get("choices", [])
+        if not choices:
+            return ""
+
+        message = choices[0].get("message", {}) or {}
+        text = self._extract_text_from_content(message.get("content"))
+        if text:
+            return text
+
+        # 某些兼容接口会把正文放在其他字段里
+        for key in ("reasoning_content", "output_text", "text"):
+            fallback = self._extract_text_from_content(message.get(key))
+            if fallback:
+                return fallback
+
+        delta = choices[0].get("delta", {}) or {}
+        text = self._extract_text_from_content(delta.get("content"))
+        if text:
+            return text
+
+        # 最后从更外层常见字段兜底
+        for key in ("output_text", "text", "response", "content"):
+            fallback = self._extract_text_from_content(result.get(key))
+            if fallback:
+                return fallback
+
+        return ""
+
+    async def _read_response_json(self, response: aiohttp.ClientResponse) -> Dict[str, Any]:
+        try:
+            return await response.json(content_type=None)
+        except Exception:
+            raw_text = await response.text()
+            try:
+                return json.loads(raw_text)
+            except Exception as exc:
+                raise Exception(f"响应 JSON 解析失败: {exc}; body={raw_text[:500]}")
+
+    def _build_request_data(self, messages: list, **kwargs) -> Dict[str, Any]:
+        data: Dict[str, Any] = {
             "model": kwargs.get('model', self.model),
             "messages": messages,
             "temperature": kwargs.get('temperature', self.temperature),
             "max_tokens": kwargs.get('max_tokens', self.max_tokens),
             "presence_penalty": kwargs.get('presence_penalty', self.presence_penalty),
             "frequency_penalty": kwargs.get('frequency_penalty', self.frequency_penalty),
-            "stream": False
+            "stream": kwargs.get('stream', False),
         }
+
+        passthrough_keys = (
+            "top_p",
+            "stop",
+            "n",
+            "seed",
+            "response_format",
+            "reasoning_effort",
+            "tools",
+            "tool_choice",
+        )
+        for key in passthrough_keys:
+            value = kwargs.get(key)
+            if value is not None:
+                data[key] = value
+
+        extra_body = kwargs.get("extra_body")
+        if isinstance(extra_body, dict):
+            for key, value in deepcopy(extra_body).items():
+                if value is not None:
+                    data[key] = value
+
+        return data
+    
+    async def chat(self, messages: list, **kwargs) -> str:
+        """发送聊天消息并获取回复（带重试机制）"""
+        url = f"{self.api_base}/chat/completions"
+        prompt_trace = kwargs.pop("prompt_trace", None)
+
+        data = self._build_request_data(messages, stream=False, **kwargs)
         record_payload(
             self.provider_name,
             data["model"],
@@ -109,8 +201,11 @@ class OpenAIProvider(BaseLLMProvider):
                 async with aiohttp.ClientSession(timeout=timeout) as session:
                     async with session.post(url, headers=self._get_headers(), json=data) as response:
                         if response.status == 200:
-                            result = await response.json()
-                            return result['choices'][0]['message']['content']
+                            result = await self._read_response_json(response)
+                            content = self._extract_message_text(result)
+                            if content:
+                                return content
+                            return json.dumps(result, ensure_ascii=False)
                         else:
                             error_text = await response.text()
                             if attempt < max_retries - 1:
@@ -142,15 +237,7 @@ class OpenAIProvider(BaseLLMProvider):
         url = f"{self.api_base}/chat/completions"
         prompt_trace = kwargs.pop("prompt_trace", None)
 
-        data = {
-            "model": kwargs.get('model', self.model),
-            "messages": messages,
-            "temperature": kwargs.get('temperature', self.temperature),
-            "max_tokens": kwargs.get('max_tokens', self.max_tokens),
-            "presence_penalty": kwargs.get('presence_penalty', self.presence_penalty),
-            "frequency_penalty": kwargs.get('frequency_penalty', self.frequency_penalty),
-            "stream": True
-        }
+        data = self._build_request_data(messages, stream=True, **kwargs)
         record_payload(
             self.provider_name,
             data["model"],
@@ -185,9 +272,13 @@ class OpenAIProvider(BaseLLMProvider):
                                         data_obj = json.loads(data_str)
                                         if 'choices' in data_obj and len(data_obj['choices']) > 0:
                                             delta = data_obj['choices'][0].get('delta', {})
-                                            content = delta.get('content')
-                                            if content is not None:
-                                                yield str(content)
+                                            content = self._extract_text_from_content(delta.get('content'))
+                                            if content:
+                                                yield content
+                                            else:
+                                                fallback = self._extract_text_from_content(delta.get("text"))
+                                                if fallback:
+                                                    yield fallback
                                     except json.JSONDecodeError:
                                         continue
                             return  # 成功完成，退出重试循环

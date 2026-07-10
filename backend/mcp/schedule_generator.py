@@ -8,13 +8,15 @@ DailyHabitsPlugin 优先读取该文件，实现"AI 有真实生活状态"的效
 
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from backend.prompt_assembly import PromptAssembler, PromptBlueprint, invoke_provider_chat
+from backend.utils.companion_schedule import companion_schedule_dir, resolve_companion_scope_id
 
 try:
     from zoneinfo import ZoneInfo
@@ -22,6 +24,10 @@ except Exception:  # pragma: no cover
     ZoneInfo = None  # type: ignore
 
 logger = logging.getLogger(__name__)
+
+TIME_RANGE_RE = re.compile(
+    r"(?P<start>\d{1,2}[:：]\d{2})\s*(?:-|~|—|–|至|到)\s*(?P<end>\d{1,2}[:：]\d{2})"
+)
 
 # --------------------------------------------------------------------------- #
 #  默认提示词模板
@@ -62,11 +68,38 @@ WEEKDAY_HINTS = {
 }
 
 
+def load_daily_schedule_generation_config(companion_id: Optional[str] = None) -> Dict[str, Any]:
+    try:
+        from backend.config import config as global_config
+
+        cfg = global_config.get("daily_schedule_generation", {}) or {}
+        resolved_companion_id = resolve_companion_scope_id(companion_id)
+        per_companion = cfg.get("per_companion") or {}
+        if resolved_companion_id and isinstance(per_companion, dict):
+            scoped = per_companion.get(resolved_companion_id)
+            if not scoped:
+                companion_pk = resolved_companion_id.split(":", 1)[-1]
+                scoped = per_companion.get(companion_pk)
+            if isinstance(scoped, dict):
+                merged = json.loads(json.dumps(cfg, ensure_ascii=False))
+                merged.pop("per_companion", None)
+                merged.update(scoped)
+                return merged
+
+        cfg = json.loads(json.dumps(cfg, ensure_ascii=False))
+        cfg.pop("per_companion", None)
+        return cfg
+    except Exception:
+        return {}
+
+
 # --------------------------------------------------------------------------- #
 #  生成结果存储路径
 # --------------------------------------------------------------------------- #
 
-def default_generated_path() -> Path:
+def default_generated_path(companion_id: Optional[str] = None) -> Path:
+    if companion_id:
+        return companion_schedule_dir(companion_id) / "generated_schedule.json"
     return Path("data") / "generated_schedule.json"
 
 
@@ -88,9 +121,11 @@ class DailyScheduleGenerator:
         bot,
         output_path: Optional[Path] = None,
         timezone_name: str = "Asia/Shanghai",
+        companion_id: Optional[str] = None,
     ):
         self.bot = bot
-        self.output_path = Path(output_path or default_generated_path())
+        self.companion_id = resolve_companion_scope_id(companion_id)
+        self.output_path = Path(output_path or default_generated_path(self.companion_id))
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self._tz = self._resolve_tz(timezone_name)
         self._prompt_assembler = PromptAssembler()
@@ -131,7 +166,10 @@ class DailyScheduleGenerator:
 
         slots = self._parse_slots(raw)
         if not slots:
-            logger.error("[ScheduleGen] LLM 返回内容解析失败，未写入今日作息表。")
+            logger.error(
+                "[ScheduleGen] LLM 返回内容解析失败，未写入今日作息表。raw=%s",
+                self._preview_raw(raw),
+            )
             return False
 
         self._write(today, slots)
@@ -152,6 +190,23 @@ class DailyScheduleGenerator:
     def is_generated_today(self) -> bool:
         return self._already_generated(self._today())
 
+    def should_auto_generate_at(self, at: Optional[datetime] = None) -> bool:
+        """
+        判断某个时刻是否处于“每日自动预生成”的时间窗内。
+
+        手动生成与运行时缺失补生成不受该窗口限制。
+        """
+        cfg = self._load_gen_config()
+        if not cfg.get("enabled", True):
+            return False
+
+        now = at.astimezone(self._tz) if at else datetime.now(self._tz)
+        if self._already_generated(now.date()):
+            return False
+
+        start_t, end_t = self._auto_generate_window(cfg)
+        return self._is_within_window(now, start_t, end_t)
+
     # ------------------------------------------------------------------ #
     #  内部方法
     # ------------------------------------------------------------------ #
@@ -171,11 +226,36 @@ class DailyScheduleGenerator:
 
     def _load_gen_config(self) -> Dict[str, Any]:
         """从全局 config 读取 daily_schedule_generation 节。"""
+        return load_daily_schedule_generation_config(self.companion_id)
+
+    def _auto_generate_window(self, cfg: Dict[str, Any]) -> Tuple[time, time]:
+        start_t = self._parse_window_time(cfg.get("generate_window_start"), default="00:00")
+        end_t = self._parse_window_time(cfg.get("generate_window_end"), default="06:00")
+        return start_t, end_t
+
+    def _parse_window_time(self, value: Any, default: str) -> time:
+        normalized = self._normalize_time_value(value) or default
+        if normalized == "24:00":
+            normalized = "00:00"
         try:
-            from backend.config import config as global_config
-            return global_config.get("daily_schedule_generation", {}) or {}
-        except Exception:
-            return {}
+            return time.fromisoformat(normalized)
+        except ValueError:
+            return time.fromisoformat(default)
+
+    @staticmethod
+    def _is_within_window(now: datetime, start_t: time, end_t: time) -> bool:
+        if start_t == end_t:
+            return True
+
+        start_dt = datetime.combine(now.date(), start_t, tzinfo=now.tzinfo)
+        end_dt = datetime.combine(now.date(), end_t, tzinfo=now.tzinfo)
+
+        if end_dt > start_dt:
+            return start_dt <= now <= end_dt
+
+        prev_start = start_dt - timedelta(days=1)
+        next_end = end_dt + timedelta(days=1)
+        return prev_start <= now <= end_dt or start_dt <= now <= next_end
 
     def _build_prompt(self, today: date, cfg: Dict[str, Any]) -> str:
         weekday_idx = today.weekday()  # 0=Monday
@@ -248,65 +328,337 @@ class DailyScheduleGenerator:
             ],
         )
 
+        call_kwargs = self._build_generation_call_kwargs(provider, cfg)
         if hasattr(provider, "chat"):
             return await invoke_provider_chat(
                 provider,
                 rendered.messages,
                 prompt_trace=rendered.trace,
+                **call_kwargs,
             )
         raise RuntimeError(f"Provider {provider} 不支持 chat 方法")
 
-    def _parse_slots(self, raw: str) -> List[Dict[str, Any]]:
-        """从 LLM 输出中提取 JSON 数组。"""
-        # 尝试提取 ```json ... ``` 代码块
-        code_block = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", raw, re.DOTALL)
-        if code_block:
-            json_str = code_block.group(1)
-        else:
-            # 直接找第一个 [ ... ] 数组
-            arr_match = re.search(r"(\[.*\])", raw, re.DOTALL)
-            if arr_match:
-                json_str = arr_match.group(1)
-            else:
-                return []
+    def _build_generation_call_kwargs(self, provider: Any, cfg: Dict[str, Any]) -> Dict[str, Any]:
+        call_kwargs: Dict[str, Any] = {
+            "temperature": cfg.get("temperature", 0.3),
+            "max_tokens": self._suggest_max_tokens(cfg),
+        }
 
+        provider_name = str(getattr(provider, "provider_name", "") or "").strip().lower()
+        model_name = str(getattr(provider, "model", "") or "").strip().lower()
+        api_base = str(getattr(provider, "api_base", "") or "").strip().lower()
+
+        if provider_name == "deepseek" or "deepseek" in model_name or "deepseek" in api_base:
+            call_kwargs["extra_body"] = {
+                "thinking": {
+                    "type": "disabled",
+                }
+            }
+
+        return call_kwargs
+
+    @staticmethod
+    def _suggest_max_tokens(cfg: Dict[str, Any]) -> int:
+        raw = cfg.get("llm", {}).get("max_tokens") if isinstance(cfg.get("llm"), dict) else None
         try:
-            slots = json.loads(json_str)
-        except json.JSONDecodeError:
-            # 尝试修复常见问题：末尾多余逗号
-            cleaned = re.sub(r",\s*([}\]])", r"\1", json_str)
-            try:
-                slots = json.loads(cleaned)
-            except Exception:
-                return []
+            parsed = int(raw) if raw is not None else 0
+        except (TypeError, ValueError):
+            parsed = 0
+        return max(parsed, 2000, 1200)
 
-        if not isinstance(slots, list):
+    def _parse_slots(self, raw: Any) -> List[Dict[str, Any]]:
+        """从 LLM 输出中提取并规范化作息槽位。"""
+        for payload in self._candidate_payloads(raw):
+            slots = self._normalize_slots_payload(payload)
+            if slots:
+                return slots
+        return []
+
+    def _candidate_payloads(self, raw: Any) -> List[Any]:
+        candidates: List[Any] = []
+
+        if isinstance(raw, (list, dict)):
+            candidates.append(raw)
+            nested_text = self._extract_text_like_value(raw)
+            if nested_text:
+                candidates.extend(self._candidate_payloads(nested_text))
+            return candidates
+
+        raw_text = self._coerce_raw_text(raw)
+        if not raw_text:
+            return candidates
+
+        direct = self._safe_load_json(raw_text)
+        if direct is not None:
+            candidates.append(direct)
+
+        seen_fragments: set[str] = set()
+        for fragment in self._extract_json_fragments(raw_text):
+            fragment = fragment.strip()
+            if not fragment or fragment in seen_fragments:
+                continue
+            seen_fragments.add(fragment)
+            parsed = self._safe_load_json(fragment)
+            if parsed is not None:
+                candidates.append(parsed)
+
+        return candidates
+
+    def _normalize_slots_payload(self, payload: Any) -> List[Dict[str, Any]]:
+        slot_items: Optional[List[Any]] = None
+
+        if isinstance(payload, list):
+            slot_items = payload
+        elif isinstance(payload, dict):
+            for key in ("slots", "schedule", "schedules", "timeline", "items", "data", "result"):
+                value = payload.get(key)
+                if isinstance(value, list):
+                    slot_items = value
+                    break
+                if isinstance(value, dict):
+                    nested = self._normalize_slots_payload(value)
+                    if nested:
+                        return nested
+
+        if not isinstance(slot_items, list):
             return []
 
-        # 校验并规范化每个槽位
-        valid = []
-        for item in slots:
-            if not isinstance(item, dict):
-                continue
-            start = str(item.get("start", "")).strip()
-            end = str(item.get("end", "")).strip()
-            activity = str(item.get("activity", "")).strip()
-            if not start or not end or not activity:
-                continue
-            valid.append({
-                "start": start,
-                "end": end,
-                "activity": activity,
-                "desc": str(item.get("desc", "")).strip(),
-            })
-
+        valid: List[Dict[str, Any]] = []
+        for item in slot_items:
+            normalized = self._normalize_slot(item)
+            if normalized:
+                valid.append(normalized)
         return valid
+
+    def _normalize_slot(self, item: Any) -> Optional[Dict[str, Any]]:
+        if not isinstance(item, dict):
+            return None
+
+        start = self._pick_first_text(
+            item,
+            ["start", "start_time", "begin", "from", "开始", "开始时间"],
+        )
+        end = self._pick_first_text(
+            item,
+            ["end", "end_time", "finish", "to", "结束", "结束时间"],
+        )
+
+        if not start or not end:
+            time_range = self._pick_first_text(
+                item,
+                ["time", "time_range", "period", "slot", "range", "时段", "时间", "时间段"],
+            )
+            parsed_range = self._extract_time_range(time_range)
+            if parsed_range:
+                start = start or parsed_range[0]
+                end = end or parsed_range[1]
+
+        activity = self._pick_first_text(
+            item,
+            ["activity", "name", "title", "event", "task", "活动", "活动名称"],
+        )
+        desc = self._pick_first_text(
+            item,
+            ["desc", "description", "detail", "content", "备注", "描述", "活动描述"],
+        ) or ""
+
+        start = self._normalize_time_value(start)
+        end = self._normalize_time_value(end)
+        activity = str(activity or "").strip()
+        desc = str(desc or "").strip()
+
+        if not activity and desc:
+            activity = desc[:10]
+        if not desc and activity:
+            desc = activity
+
+        if not start or not end or not activity:
+            return None
+
+        return {
+            "start": start,
+            "end": end,
+            "activity": activity,
+            "desc": desc,
+        }
+
+    @staticmethod
+    def _pick_first_text(item: Dict[str, Any], keys: List[str]) -> str:
+        for key in keys:
+            value = item.get(key)
+            if value is None:
+                continue
+            if isinstance(value, (dict, list)):
+                continue
+            text = str(value).strip()
+            if text:
+                return text
+        return ""
+
+    def _extract_time_range(self, value: Any) -> Optional[Tuple[str, str]]:
+        text = str(value or "").strip()
+        if not text:
+            return None
+
+        match = TIME_RANGE_RE.search(text)
+        if not match:
+            return None
+
+        start = self._normalize_time_value(match.group("start"))
+        end = self._normalize_time_value(match.group("end"))
+        if not start or not end:
+            return None
+        return start, end
+
+    @staticmethod
+    def _normalize_time_value(value: Any) -> Optional[str]:
+        text = str(value or "").strip().replace("：", ":")
+        if not text:
+            return None
+
+        match = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
+        if not match:
+            return None
+
+        hour = int(match.group(1))
+        minute = int(match.group(2))
+        if minute < 0 or minute > 59:
+            return None
+        if hour == 24 and minute == 0:
+            return "24:00"
+        if hour < 0 or hour > 23:
+            return None
+        return f"{hour:02d}:{minute:02d}"
+
+    def _extract_text_like_value(self, payload: Any) -> str:
+        if isinstance(payload, str):
+            return payload.strip()
+
+        if isinstance(payload, list):
+            pieces: List[str] = []
+            for item in payload:
+                text = self._extract_text_like_value(item)
+                if text:
+                    pieces.append(text)
+            return "\n".join(piece for piece in pieces if piece).strip()
+
+        if not isinstance(payload, dict):
+            return ""
+
+        for key in ("content", "text", "message", "output", "answer", "response"):
+            value = payload.get(key)
+            text = self._extract_text_like_value(value)
+            if text:
+                return text
+        return ""
+
+    def _coerce_raw_text(self, raw: Any) -> str:
+        if raw is None:
+            return ""
+        if isinstance(raw, str):
+            return raw
+        if isinstance(raw, (dict, list)):
+            nested = self._extract_text_like_value(raw)
+            if nested:
+                return nested
+            try:
+                return json.dumps(raw, ensure_ascii=False)
+            except Exception:
+                return str(raw)
+        return str(raw)
+
+    def _extract_json_fragments(self, text: str) -> List[str]:
+        fragments: List[str] = []
+
+        for block_match in re.finditer(r"```(?:json)?\s*([\s\S]*?)\s*```", text, re.IGNORECASE):
+            fragment = block_match.group(1).strip()
+            if fragment:
+                fragments.append(fragment)
+
+        array_fragment = self._extract_first_balanced_fragment(text, "[", "]")
+        if array_fragment:
+            fragments.append(array_fragment)
+
+        object_fragment = self._extract_first_balanced_fragment(text, "{", "}")
+        if object_fragment:
+            fragments.append(object_fragment)
+
+        return fragments
+
+    @staticmethod
+    def _extract_first_balanced_fragment(text: str, opener: str, closer: str) -> Optional[str]:
+        start_idx = text.find(opener)
+        while start_idx != -1:
+            depth = 0
+            in_string = False
+            escaped = False
+
+            for idx in range(start_idx, len(text)):
+                ch = text[idx]
+                if in_string:
+                    if escaped:
+                        escaped = False
+                    elif ch == "\\":
+                        escaped = True
+                    elif ch == '"':
+                        in_string = False
+                    continue
+
+                if ch == '"':
+                    in_string = True
+                    continue
+                if ch == opener:
+                    depth += 1
+                elif ch == closer:
+                    depth -= 1
+                    if depth == 0:
+                        return text[start_idx : idx + 1]
+
+            start_idx = text.find(opener, start_idx + 1)
+        return None
+
+    def _safe_load_json(self, text: str) -> Optional[Any]:
+        cleaned = self._sanitize_json_text(text)
+        attempts = [cleaned, re.sub(r",\s*([}\]])", r"\1", cleaned)]
+
+        for candidate in attempts:
+            try:
+                return json.loads(candidate)
+            except Exception:
+                pass
+            try:
+                value = ast.literal_eval(candidate)
+                if isinstance(value, (list, dict)):
+                    return value
+            except Exception:
+                pass
+
+        return None
+
+    @staticmethod
+    def _sanitize_json_text(text: str) -> str:
+        return (
+            str(text or "")
+            .strip()
+            .lstrip("\ufeff")
+            .replace("“", '"')
+            .replace("”", '"')
+            .replace("‘", "'")
+            .replace("’", "'")
+        )
+
+    def _preview_raw(self, raw: Any, limit: int = 280) -> str:
+        text = " ".join(self._coerce_raw_text(raw).split())
+        if len(text) <= limit:
+            return text
+        return text[:limit] + "..."
 
     def _write(self, today: date, slots: List[Dict[str, Any]]):
         """将生成结果写入 JSON 文件。"""
         data = {
             "date": str(today),
             "generated_at": datetime.now(self._tz).isoformat(),
+            "companion_id": self.companion_id,
             "slots": slots,
         }
         self.output_path.write_text(

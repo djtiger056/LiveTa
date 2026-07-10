@@ -271,6 +271,7 @@ export interface GeneratedScheduleStatus {
   generated: boolean
   date: string | null
   generated_at: string | null
+  companion_id?: string | null
   slot_count: number
   config_enabled: boolean
 }
@@ -278,6 +279,7 @@ export interface GeneratedScheduleStatus {
 export interface GeneratedScheduleData {
   date: string
   generated_at: string
+  companion_id?: string | null
   slots: GeneratedScheduleSlot[]
 }
 

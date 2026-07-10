@@ -7,6 +7,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple, Union
 from zoneinfo import ZoneInfo
 
 from ...config import config
+from ...accounts import account_registry
 from .models import WindowState, ProactiveTargetState
 from .behavior import (
     should_schedule_conversation_follow_up,
@@ -34,7 +35,7 @@ class ProactiveChatScheduler:
         self.target_state: Dict[str, ProactiveTargetState] = {}
         self._config: Dict[str, Any] = self._load_config()
         self._warning_state: Dict[str, Dict[str, Any]] = defaultdict(dict)
-        self._daily_schedule_auto_attempt_date: Optional[str] = None
+        self._daily_schedule_auto_attempt_dates: Dict[str, str] = {}
 
     def register_sender(self, channel: str, sender: Callable[[Dict[str, Any], Union[str, Dict[str, Any]]], Awaitable[None]]):
         """注册发送器（例如 QQ 私聊）。sender 接受 target dict 与文本或包含 image 的 payload。"""
@@ -779,43 +780,66 @@ class ProactiveChatScheduler:
 
     async def _check_and_generate_daily_schedule(self, now: datetime):
         """
-        检查今天是否已生成作息表，若未生成则自动生成。
-        不再严格限制只在凌晨窗口内生成——如果错过了窗口，
-        只要今天还没生成过，就会补充生成。
+        检查今天是否已生成作息表，若未生成且当前处于自动生成窗口，则自动生成。
+        窗口外的缺失情况由运行时注入链路负责即时补生成。
         """
         try:
-            from backend.config import config as global_config
-            gen_cfg = global_config.get("daily_schedule_generation", {}) or {}
-        except Exception:
-            gen_cfg = {}
-
-        if not gen_cfg.get("enabled", True):
+            from backend.mcp.schedule_generator import DailyScheduleGenerator, load_daily_schedule_generation_config
+        except Exception as exc:
+            print(f"[ScheduleGen] 载入作息生成器失败: {exc}")
             return
 
-        # 检查今天是否已生成
+        today_key = now.date().isoformat()
+        scopes: List[Optional[str]] = [None]
         try:
-            from backend.mcp.schedule_generator import DailyScheduleGenerator
-            generator = DailyScheduleGenerator(
-                bot=self.bot,
-                timezone_name=gen_cfg.get("timezone") or self._config.get("timezone", "Asia/Shanghai"),
-            )
-            if generator.is_generated_today():
-                return
-
-            today_key = now.date().isoformat()
-            if self._daily_schedule_auto_attempt_date == today_key:
-                return
-            self._daily_schedule_auto_attempt_date = today_key
-
-            success = await generator.generate_for_today()
-            if success:
-                print("[ScheduleGen] 今日作息表生成成功。")
-            else:
-                print("[ScheduleGen] 今日作息表生成失败，请检查 LLM 配置或手动重试。")
+            companions = account_registry.list_companions(enabled=True)
+            scopes.extend([
+                str(item.get("companion_id") or "").strip()
+                for item in companions
+                if str(item.get("companion_id") or "").strip()
+            ])
         except Exception as exc:
-            if hasattr(now, "date"):
-                self._daily_schedule_auto_attempt_date = now.date().isoformat()
-            print(f"[ScheduleGen] 今日作息表生成失败: {exc}")
+            print(f"[ScheduleGen] 读取伴侣列表失败: {exc}")
+
+        seen: set[str] = set()
+        normalized_scopes: List[Optional[str]] = []
+        for scope in scopes:
+            key = str(scope or "default").strip() or "default"
+            if key in seen:
+                continue
+            seen.add(key)
+            normalized_scopes.append(scope)
+
+        for scope in normalized_scopes:
+            scope_key = str(scope or "default").strip() or "default"
+            try:
+                gen_cfg = load_daily_schedule_generation_config(scope)
+                if not gen_cfg.get("enabled", True):
+                    continue
+
+                generator = DailyScheduleGenerator(
+                    bot=self.bot,
+                    timezone_name=gen_cfg.get("timezone") or self._config.get("timezone", "Asia/Shanghai"),
+                    companion_id=scope,
+                )
+                if generator.is_generated_today():
+                    continue
+
+                if not generator.should_auto_generate_at(now):
+                    continue
+
+                if self._daily_schedule_auto_attempt_dates.get(scope_key) == today_key:
+                    continue
+                self._daily_schedule_auto_attempt_dates[scope_key] = today_key
+
+                success = await generator.generate_for_today()
+                if success:
+                    print(f"[ScheduleGen] 今日作息表生成成功: {scope_key}")
+                else:
+                    print(f"[ScheduleGen] 今日作息表生成失败，请检查 LLM 配置或手动重试: {scope_key}")
+            except Exception as exc:
+                self._daily_schedule_auto_attempt_dates[scope_key] = today_key
+                print(f"[ScheduleGen] 今日作息表生成失败({scope_key}): {exc}")
 
     def status_snapshot(self) -> Dict[str, Any]:
         return {

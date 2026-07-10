@@ -22,7 +22,6 @@ import { ExperimentOutlined, PlayCircleOutlined, ReloadOutlined, SaveOutlined } 
 import { ASRConfig, TTSConfig, VoiceCharacter } from '@/types'
 import { asrApi, ttsApi } from '@/services/api'
 import { ttsConfigProxy, asrConfigProxy } from '@/services/configProxy'
-import { useAuth } from '../contexts/AuthContext'
 
 const { Option } = Select
 const { Title, Text } = Typography
@@ -41,6 +40,224 @@ const assemblyAIModels = [
   'universal-2',
   'nano'
 ]
+
+const renderASRSection = (
+  asrForm: any,
+  selectedAsrProvider: string,
+  asrLoading: boolean,
+  asrSaving: boolean,
+  asrTesting: boolean,
+  handleTestASRConnection: () => Promise<void>,
+  handleSaveASR: () => Promise<void>
+) => (
+  <Card
+    title="ASR 语音识别配置"
+    loading={asrLoading}
+    extra={
+      <Space>
+        <Button icon={<ExperimentOutlined />} onClick={handleTestASRConnection} loading={asrTesting}>
+          测试连接
+        </Button>
+        <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveASR} loading={asrSaving}>
+          保存配置
+        </Button>
+      </Space>
+    }
+  >
+    <Form form={asrForm} layout="vertical">
+      <Row gutter={16}>
+        <Col span={8}>
+          <Form.Item name="enabled" label="启用 ASR" valuePropName="checked">
+            <Switch checkedChildren="启用" unCheckedChildren="禁用" />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item
+            name="auto_send_to_llm"
+            label="自动发送识别结果到 LLM"
+            valuePropName="checked"
+          >
+            <Switch checkedChildren="是" unCheckedChildren="否" />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item
+            name="provider"
+            label="提供商"
+            rules={[{ required: true, message: '请选择 ASR 提供商' }]}
+          >
+            <Select>
+              <Option value="siliconflow">硅基流动</Option>
+              <Option value="qwen">千问（DashScope）</Option>
+              <Option value="assemblyai">AssemblyAI</Option>
+            </Select>
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Row gutter={16}>
+        <Col span={12}>
+          <Form.Item name="processing_message" label="处理中提示语">
+            <Input placeholder="正在识别语音..." />
+          </Form.Item>
+        </Col>
+        <Col span={12}>
+          <Form.Item name="error_message" label="错误提示语">
+            <Input placeholder="语音识别失败了呢" />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      {selectedAsrProvider === 'siliconflow' && (
+        <>
+          <Divider>硅基流动配置</Divider>
+
+          <Form.Item
+            name={['siliconflow', 'api_base']}
+            label="API 地址"
+            rules={[{ required: true, message: '请输入 API 地址' }]}
+          >
+            <Input placeholder="https://api.siliconflow.cn/v1" />
+          </Form.Item>
+
+          <Form.Item
+            name={['siliconflow', 'api_key']}
+            label="API 密钥"
+            rules={[{ required: true, message: '请输入 API 密钥' }]}
+          >
+            <Input.Password placeholder="请输入硅基流动 API 密钥" />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name={['siliconflow', 'model']}
+                label="模型"
+                rules={[{ required: true, message: '请选择模型' }]}
+              >
+                <Select
+                  showSearch
+                  placeholder="例：FunAudioLLM/SenseVoiceSmall"
+                  optionFilterProp="children"
+                >
+                  {siliconFlowModels.map((model) => (
+                    <Option value={model} key={model}>
+                      {model}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name={['siliconflow', 'timeout']}
+                label="超时时间（秒）"
+              >
+                <InputNumber min={5} max={180} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {selectedAsrProvider === 'qwen' && (
+        <>
+          <Divider>千问 ASR 配置（DashScope）</Divider>
+          <Form.Item
+            name={['qwen', 'api_base']}
+            label="API 地址"
+            extra="默认使用 OpenAI 兼容地址（北京地域）"
+            rules={[{ required: true, message: '请输入 API 地址' }]}
+          >
+            <Input placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+          </Form.Item>
+          <Form.Item
+            name={['qwen', 'api_key']}
+            label="API 密钥"
+            rules={[{ required: true, message: '请输入 API 密钥' }]}
+          >
+            <Input.Password placeholder="请输入千问 DashScope API Key" />
+          </Form.Item>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name={['qwen', 'model']}
+                label="模型"
+                rules={[{ required: true, message: '请选择模型' }]}
+              >
+                <Select showSearch placeholder="例：qwen3-asr-flash" optionFilterProp="children">
+                  {qwenASRModels.map((model) => (
+                    <Option value={model} key={model}>
+                      {model}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name={['qwen', 'timeout']}
+                label="超时时间（秒）"
+              >
+                <InputNumber min={5} max={180} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {selectedAsrProvider === 'assemblyai' && (
+        <>
+          <Divider>AssemblyAI 配置</Divider>
+
+          <Form.Item
+            name={['assemblyai', 'api_base']}
+            label="API 地址"
+            extra="默认使用官方地址；如有代理可自行修改"
+            rules={[{ required: true, message: '请输入 API 地址' }]}
+          >
+            <Input placeholder="https://api.assemblyai.com" />
+          </Form.Item>
+
+          <Form.Item
+            name={['assemblyai', 'api_key']}
+            label="API 密钥"
+            rules={[{ required: true, message: '请输入 API 密钥' }]}
+          >
+            <Input.Password placeholder="请输入 AssemblyAI API Key" />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name={['assemblyai', 'model']}
+                label="模型"
+                rules={[{ required: true, message: '请选择模型' }]}
+              >
+                <Select showSearch placeholder="例：universal-3-pro" optionFilterProp="children">
+                  {assemblyAIModels.map((model) => (
+                    <Option value={model} key={model}>
+                      {model}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name={['assemblyai', 'timeout']}
+                label="超时时间（秒）"
+                extra="AssemblyAI 为异步转录，建议设大一些（30-120秒）"
+              >
+                <InputNumber min={10} max={300} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
+      )}
+    </Form>
+  </Card>
+)
 
 
 const TTSConfigPage: React.FC = () => {
@@ -340,26 +557,33 @@ const TTSConfigPage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Card
-        title="TTS 语音合成配置"
-        loading={ttsLoading}
-        extra={
-          <Space>
-            <Button icon={<ExperimentOutlined />} onClick={handleTestTTSConnection} loading={ttsTesting}>
-              测试连接
-            </Button>
-            <Button icon={<PlayCircleOutlined />} onClick={handleSynthesize} loading={synthesizing}>
-              测试听例句
-            </Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTTS} loading={ttsSaving}>
-              保存配置
-            </Button>
-          </Space>
-        }
-      >
-        <Form form={ttsForm} layout="vertical">
-          <Tabs defaultActiveKey="basic">
-            <Tabs.TabPane tab="基础配置" key="basic">
+      <Tabs
+        defaultActiveKey="tts"
+        items={[
+          {
+            key: 'tts',
+            label: 'TTS 语音合成配置',
+            children: (
+              <Card
+                title="TTS 语音合成配置"
+                loading={ttsLoading}
+                extra={
+                  <Space>
+                    <Button icon={<ExperimentOutlined />} onClick={handleTestTTSConnection} loading={ttsTesting}>
+                      测试连接
+                    </Button>
+                    <Button icon={<PlayCircleOutlined />} onClick={handleSynthesize} loading={synthesizing}>
+                      测试听例句
+                    </Button>
+                    <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTTS} loading={ttsSaving}>
+                      保存配置
+                    </Button>
+                  </Space>
+                }
+              >
+                <Form form={ttsForm} layout="vertical">
+                  <Tabs defaultActiveKey="basic">
+                    <Tabs.TabPane tab="基础配置" key="basic">
               <Row gutter={16}>
                 <Col span={12}>
                   <Form.Item name="enabled" label="启用 TTS" valuePropName="checked">
@@ -593,9 +817,9 @@ const TTSConfigPage: React.FC = () => {
                   </Row>
                 </>
               )}
-            </Tabs.TabPane>
+                    </Tabs.TabPane>
 
-            <Tabs.TabPane tab="千问声音复刻" key="qwen">
+                    <Tabs.TabPane tab="千问声音复刻" key="qwen">
               <Text type="secondary">
                 支持直接上传本地音频（Base64 DataURI）创建音色，无需公网 URL。
               </Text>
@@ -726,9 +950,9 @@ const TTSConfigPage: React.FC = () => {
                   )}
                 </div>
               )}
-            </Tabs.TabPane>
+                    </Tabs.TabPane>
 
-            <Tabs.TabPane tab="分段配置" key="segment">
+                    <Tabs.TabPane tab="分段配置" key="segment">
               <Form.Item
                 name={['segment_config', 'enabled']}
                 label="启用分段处理"
@@ -795,9 +1019,9 @@ const TTSConfigPage: React.FC = () => {
                   </Col>
                 </Row>
               </Form.Item>
-            </Tabs.TabPane>
+                    </Tabs.TabPane>
 
-            <Tabs.TabPane tab="文本清洗" key="cleaning">
+                    <Tabs.TabPane tab="文本清洗" key="cleaning">
               <Form.Item
                 name={['text_cleaning', 'enabled']}
                 label="启用文本清洗"
@@ -854,228 +1078,37 @@ const TTSConfigPage: React.FC = () => {
                   </Form.Item>
                 </Col>
               </Row>
-            </Tabs.TabPane>
-          </Tabs>
-        </Form>
+                    </Tabs.TabPane>
+                  </Tabs>
+                </Form>
 
-        {audioUrl && (
-          <div style={{ marginTop: 24 }}>
-            <Title level={4}>语音测试结果</Title>
-            <audio controls style={{ width: '100%' }}>
-              <source src={audioUrl} />
-              您的浏览器不支持音频播放
-            </audio>
-          </div>
-        )}
-      </Card>
-
-      <Card
-        title="ASR 语音识别配置"
-        loading={asrLoading}
-        extra={
-          <Space>
-            <Button icon={<ExperimentOutlined />} onClick={handleTestASRConnection} loading={asrTesting}>
-              测试连接
-            </Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveASR} loading={asrSaving}>
-              保存配置
-            </Button>
-          </Space>
-        }
-      >
-        <Form form={asrForm} layout="vertical">
-          <Row gutter={16}>
-            <Col span={8}>
-              <Form.Item name="enabled" label="启用 ASR" valuePropName="checked">
-                <Switch checkedChildren="启用" unCheckedChildren="禁用" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item
-                name="auto_send_to_llm"
-                label="自动发送识别结果到 LLM"
-                valuePropName="checked"
-              >
-                <Switch checkedChildren="是" unCheckedChildren="否" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item
-                name="provider"
-                label="提供商"
-                rules={[{ required: true, message: '请选择 ASR 提供商' }]}
-              >
-                <Select>
-                  <Option value="siliconflow">硅基流动</Option>
-                  <Option value="qwen">千问（DashScope）</Option>
-                  <Option value="assemblyai">AssemblyAI</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="processing_message" label="处理中提示语">
-                <Input placeholder="正在识别语音..." />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="error_message" label="错误提示语">
-                <Input placeholder="语音识别失败了呢" />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          {selectedAsrProvider === 'siliconflow' && (
-            <>
-              <Divider>硅基流动配置</Divider>
-
-              <Form.Item
-                name={['siliconflow', 'api_base']}
-                label="API 地址"
-                rules={[{ required: true, message: '请输入 API 地址' }]}
-              >
-                <Input placeholder="https://api.siliconflow.cn/v1" />
-              </Form.Item>
-
-              <Form.Item
-                name={['siliconflow', 'api_key']}
-                label="API 密钥"
-                rules={[{ required: true, message: '请输入 API 密钥' }]}
-              >
-                <Input.Password placeholder="请输入硅基流动 API 密钥" />
-              </Form.Item>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    name={['siliconflow', 'model']}
-                    label="模型"
-                    rules={[{ required: true, message: '请选择模型' }]}
-                  >
-                    <Select
-                      showSearch
-                      placeholder="例：FunAudioLLM/SenseVoiceSmall"
-                      optionFilterProp="children"
-                    >
-                      {siliconFlowModels.map((model) => (
-                        <Option value={model} key={model}>
-                          {model}
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name={['siliconflow', 'timeout']}
-                    label="超时时间（秒）"
-                  >
-                    <InputNumber min={5} max={180} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </>
-          )}
-
-          {selectedAsrProvider === 'qwen' && (
-            <>
-              <Divider>千问 ASR 配置（DashScope）</Divider>
-              <Form.Item
-                name={['qwen', 'api_base']}
-                label="API 地址"
-                extra="默认使用 OpenAI 兼容地址（北京地域）"
-                rules={[{ required: true, message: '请输入 API 地址' }]}
-              >
-                <Input placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
-              </Form.Item>
-              <Form.Item
-                name={['qwen', 'api_key']}
-                label="API 密钥"
-                rules={[{ required: true, message: '请输入 API 密钥' }]}
-              >
-                <Input.Password placeholder="请输入千问 DashScope API Key" />
-              </Form.Item>
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    name={['qwen', 'model']}
-                    label="模型"
-                    rules={[{ required: true, message: '请选择模型' }]}
-                  >
-                    <Select showSearch placeholder="例：qwen3-asr-flash" optionFilterProp="children">
-                      {qwenASRModels.map((model) => (
-                        <Option value={model} key={model}>
-                          {model}
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name={['qwen', 'timeout']}
-                    label="超时时间（秒）"
-                  >
-                    <InputNumber min={5} max={180} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </>
-          )}
-
-          {selectedAsrProvider === 'assemblyai' && (
-            <>
-              <Divider>AssemblyAI 配置</Divider>
-
-              <Form.Item
-                name={['assemblyai', 'api_base']}
-                label="API 地址"
-                extra="默认使用官方地址；如有代理可自行修改"
-                rules={[{ required: true, message: '请输入 API 地址' }]}
-              >
-                <Input placeholder="https://api.assemblyai.com" />
-              </Form.Item>
-
-              <Form.Item
-                name={['assemblyai', 'api_key']}
-                label="API 密钥"
-                rules={[{ required: true, message: '请输入 API 密钥' }]}
-              >
-                <Input.Password placeholder="请输入 AssemblyAI API Key" />
-              </Form.Item>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    name={['assemblyai', 'model']}
-                    label="模型"
-                    rules={[{ required: true, message: '请选择模型' }]}
-                  >
-                    <Select showSearch placeholder="例：universal-3-pro" optionFilterProp="children">
-                      {assemblyAIModels.map((model) => (
-                        <Option value={model} key={model}>
-                          {model}
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name={['assemblyai', 'timeout']}
-                    label="超时时间（秒）"
-                    extra="AssemblyAI 为异步转录，建议设大一些（30-120秒）"
-                  >
-                    <InputNumber min={10} max={300} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </>
-          )}
-        </Form>
-      </Card>
+                {audioUrl && (
+                  <div style={{ marginTop: 24 }}>
+                    <Title level={4}>语音测试结果</Title>
+                    <audio controls style={{ width: '100%' }}>
+                      <source src={audioUrl} />
+                      您的浏览器不支持音频播放
+                    </audio>
+                  </div>
+                )}
+              </Card>
+            ),
+          },
+          {
+            key: 'asr',
+            label: 'ASR 语音识别配置',
+            children: renderASRSection(
+              asrForm,
+              selectedAsrProvider,
+              asrLoading,
+              asrSaving,
+              asrTesting,
+              handleTestASRConnection,
+              handleSaveASR
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }

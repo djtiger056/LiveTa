@@ -1,5 +1,7 @@
 import json
 import os
+import asyncio
+from copy import deepcopy
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -10,7 +12,8 @@ except Exception:  # pragma: no cover
     ZoneInfo = None  # type: ignore
 
 from .manager import MCPPlugin
-from .schedule_generator import default_generated_path
+from .schedule_generator import DailyScheduleGenerator, default_generated_path, load_daily_schedule_generation_config
+from ..utils.companion_schedule import companion_schedule_dir, infer_companion_scope_id, resolve_companion_scope_id
 
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -51,8 +54,9 @@ class DailyHabitsPlugin(MCPPlugin):
     description = "根据自定义日常作息表返回当前生活状态，并为对话提供贴近生活的上下文。"
     auto_context = True
 
-    def __init__(self, schedule_path: Optional[Path] = None):
-        self.schedule_path = Path(schedule_path or self.default_config_path())
+    def __init__(self, schedule_path: Optional[Path] = None, companion_id: Optional[str] = None):
+        self.companion_id = resolve_companion_scope_id(companion_id)
+        self.schedule_path = Path(schedule_path or self.default_config_path(self.companion_id))
         self.schedule_path.parent.mkdir(parents=True, exist_ok=True)
         self._config_cache: Dict[str, Any] = {}
         self._last_mtime: Optional[float] = None
@@ -60,28 +64,39 @@ class DailyHabitsPlugin(MCPPlugin):
         self._ensure_config_file()
 
     @staticmethod
-    def default_config_path() -> Path:
+    def default_config_path(companion_id: Optional[str] = None) -> Path:
+        if companion_id:
+            return companion_schedule_dir(companion_id) / "daily_habits.json"
         return Path("data") / "daily_habits.json"
 
     @classmethod
     def _default_config(cls) -> Dict[str, Any]:
-        return json.loads(json.dumps(DEFAULT_CONFIG, ensure_ascii=False))
+        return deepcopy(DEFAULT_CONFIG)
 
     def _ensure_config_file(self):
         if not self.schedule_path.exists():
             self.save_config(self._default_config(), self.schedule_path)
 
     @classmethod
-    def save_config(cls, config_data: Dict[str, Any], path: Optional[Path] = None):
-        target = Path(path or cls.default_config_path())
+    def save_config(
+        cls,
+        config_data: Dict[str, Any],
+        path: Optional[Path] = None,
+        companion_id: Optional[str] = None,
+    ):
+        target = Path(path or cls.default_config_path(companion_id))
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(config_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
     @classmethod
-    def load_config_from_disk(cls, path: Optional[Path] = None) -> Dict[str, Any]:
-        target = Path(path or cls.default_config_path())
+    def load_config_from_disk(
+        cls,
+        path: Optional[Path] = None,
+        companion_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        target = Path(path or cls.default_config_path(companion_id))
         if not target.exists():
-            cls.save_config(cls._default_config(), target)
+            cls.save_config(cls._default_config(), target, companion_id=companion_id)
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
             if isinstance(data, dict):
@@ -90,7 +105,7 @@ class DailyHabitsPlugin(MCPPlugin):
             pass
         # 回退到默认配置，避免因文件损坏导致中断
         fallback = cls._default_config()
-        cls.save_config(fallback, target)
+        cls.save_config(fallback, target, companion_id=companion_id)
         return fallback
 
     def invalidate_cache(self):
@@ -151,7 +166,7 @@ class DailyHabitsPlugin(MCPPlugin):
         if self._last_mtime and stat and stat.st_mtime == self._last_mtime and self._config_cache:
             return self._config_cache
 
-        config_data = self.load_config_from_disk(self.schedule_path)
+        config_data = self.load_config_from_disk(self.schedule_path, companion_id=self.companion_id)
         self._config_cache = config_data
         self._last_mtime = stat.st_mtime if stat else None
 
@@ -163,15 +178,25 @@ class DailyHabitsPlugin(MCPPlugin):
 
         return config_data
 
-    def _parse_hhmm(self, hhmm: str) -> time:
-        hour, minute = hhmm.split(":")
-        return time(hour=int(hour), minute=int(minute))
+    def _parse_hhmm(self, hhmm: str) -> Tuple[time, int]:
+        hour_str, minute_str = hhmm.split(":")
+        hour = int(hour_str)
+        minute = int(minute_str)
+        day_offset = 0
+        if hour == 24 and minute == 0:
+            hour = 0
+            day_offset = 1
+        return time(hour=hour, minute=minute), day_offset
 
     def _slot_intervals(self, slot: Dict[str, Any], anchor: datetime) -> List[Tuple[datetime, datetime]]:
-        start_time = self._parse_hhmm(slot["start"])
-        end_time = self._parse_hhmm(slot["end"])
+        start_time, start_day_offset = self._parse_hhmm(slot["start"])
+        end_time, end_day_offset = self._parse_hhmm(slot["end"])
         start_dt = datetime.combine(anchor.date(), start_time, tzinfo=anchor.tzinfo)
         end_dt = datetime.combine(anchor.date(), end_time, tzinfo=anchor.tzinfo)
+        if start_day_offset:
+            start_dt += timedelta(days=start_day_offset)
+        if end_day_offset:
+            end_dt += timedelta(days=end_day_offset)
 
         if end_dt > start_dt:
             return [(start_dt, end_dt)]
@@ -182,9 +207,14 @@ class DailyHabitsPlugin(MCPPlugin):
             (start_dt, end_dt + timedelta(days=1)),  # 覆盖深夜时间
         ]
 
-    def _pick_schedule(self, cfg: Dict[str, Any], now: datetime) -> Tuple[str, List[Dict[str, Any]]]:
+    def _pick_schedule(
+        self,
+        cfg: Dict[str, Any],
+        now: datetime,
+        companion_id: Optional[str] = None,
+    ) -> Tuple[str, List[Dict[str, Any]]]:
         # 优先使用 LLM 生成的当日作息
-        generated_slots = self._load_generated_slots(now)
+        generated_slots = self._ensure_generated_slots_for_today(now, companion_id=companion_id)
         if generated_slots is not None:
             return "generated", generated_slots
 
@@ -200,9 +230,13 @@ class DailyHabitsPlugin(MCPPlugin):
 
         return schedule_name, schedules.get(schedule_name, [])
 
-    def _load_generated_slots(self, now: datetime) -> Optional[List[Dict[str, Any]]]:
+    def _load_generated_slots(
+        self,
+        now: datetime,
+        companion_id: Optional[str] = None,
+    ) -> Optional[List[Dict[str, Any]]]:
         """读取今天 LLM 生成的作息槽位，若不存在或日期不符则返回 None。"""
-        gen_path = default_generated_path()
+        gen_path = default_generated_path(companion_id or self.companion_id)
         if not gen_path.exists():
             return None
         try:
@@ -217,6 +251,92 @@ class DailyHabitsPlugin(MCPPlugin):
         except Exception:
             pass
         return None
+
+    def _ensure_generated_slots_for_today(
+        self,
+        now: datetime,
+        companion_id: Optional[str] = None,
+    ) -> Optional[List[Dict[str, Any]]]:
+        slots = self._load_generated_slots(now, companion_id=companion_id)
+        if slots is not None:
+            return slots
+
+        if not self._is_runtime_today(now):
+            return None
+
+        companion_scope = companion_id or self.companion_id
+        cfg = load_daily_schedule_generation_config(companion_scope)
+        if not cfg.get("enabled", True):
+            return None
+
+        try:
+            from backend.api.bot_provider import get_bot
+
+            generator = DailyScheduleGenerator(
+                bot=get_bot(),
+                timezone_name=cfg.get("timezone") or "Asia/Shanghai",
+                companion_id=companion_scope,
+            )
+
+            if generator.is_generated_today():
+                return generator.get_today_slots()
+
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                loop = None
+
+            if loop and loop.is_running():
+                return None
+
+            success = asyncio.run(generator.generate_for_today())
+            if success or generator.is_generated_today():
+                return generator.get_today_slots()
+        except Exception:
+            return None
+
+        return None
+
+    async def _ensure_generated_slots_for_today_async(
+        self,
+        now: datetime,
+        companion_id: Optional[str] = None,
+    ) -> Optional[List[Dict[str, Any]]]:
+        slots = self._load_generated_slots(now, companion_id=companion_id)
+        if slots is not None:
+            return slots
+
+        if not self._is_runtime_today(now):
+            return None
+
+        companion_scope = companion_id or self.companion_id
+        cfg = load_daily_schedule_generation_config(companion_scope)
+        if not cfg.get("enabled", True):
+            return None
+
+        try:
+            from backend.api.bot_provider import get_bot
+
+            generator = DailyScheduleGenerator(
+                bot=get_bot(),
+                timezone_name=cfg.get("timezone") or "Asia/Shanghai",
+                companion_id=companion_scope,
+            )
+
+            if generator.is_generated_today():
+                return generator.get_today_slots()
+
+            success = await generator.generate_for_today()
+            if success or generator.is_generated_today():
+                return generator.get_today_slots()
+        except Exception:
+            return None
+
+        return None
+
+    def _is_runtime_today(self, now: datetime) -> bool:
+        current = datetime.now(self._timezone).date()
+        return now.date() == current
 
     def _active_override(self, cfg: Dict[str, Any], now: datetime) -> Optional[Dict[str, Any]]:
         override = cfg.get("override") or {}
@@ -242,7 +362,31 @@ class DailyHabitsPlugin(MCPPlugin):
             "schedule": "override",
         }
 
-    def _current_status(self, at: Optional[datetime] = None) -> Optional[Dict[str, Any]]:
+    def _resolve_companion_id(self, user_id: Optional[str] = None, session_id: Optional[str] = None) -> Optional[str]:
+        return infer_companion_scope_id(user_id=user_id, session_id=session_id) or self.companion_id
+
+    def _plugin_for_runtime_scope(
+        self,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> "DailyHabitsPlugin":
+        companion_id = self._resolve_companion_id(user_id=user_id, session_id=session_id)
+        if companion_id and companion_id != self.companion_id:
+            return self.__class__(companion_id=companion_id)
+        return self
+
+    def _current_status(
+        self,
+        at: Optional[datetime] = None,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        plugin = self._plugin_for_runtime_scope(user_id=user_id, session_id=session_id)
+        if plugin is not self:
+            return plugin._current_status(at=at, user_id=user_id, session_id=session_id)
+
+        companion_id = self._resolve_companion_id(user_id=user_id, session_id=session_id)
+
         cfg = self._load_config()
         if not cfg.get("enabled", True):
             return None
@@ -253,7 +397,7 @@ class DailyHabitsPlugin(MCPPlugin):
         if override_status:
             return override_status
 
-        schedule_name, slots = self._pick_schedule(cfg, now)
+        schedule_name, slots = self._pick_schedule(cfg, now, companion_id=companion_id)
         for slot in slots:
             try:
                 intervals = self._slot_intervals(slot, now)
@@ -266,6 +410,54 @@ class DailyHabitsPlugin(MCPPlugin):
                         "desc": slot.get("desc", ""),
                         "start": start_dt.isoformat(),
                         "end": end_dt.isoformat(),
+                        "companion_id": companion_id,
+                        "schedule": schedule_name,
+                        "source": "schedule",
+                    }
+        return None
+
+    async def _current_status_async(
+        self,
+        at: Optional[datetime] = None,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        plugin = self._plugin_for_runtime_scope(user_id=user_id, session_id=session_id)
+        if plugin is not self:
+            return await plugin._current_status_async(at=at, user_id=user_id, session_id=session_id)
+
+        companion_id = self._resolve_companion_id(user_id=user_id, session_id=session_id)
+
+        cfg = self._load_config()
+        if not cfg.get("enabled", True):
+            return None
+
+        now = at.astimezone(self._timezone) if at else datetime.now(self._timezone)
+
+        override_status = self._active_override(cfg, now)
+        if override_status:
+            return override_status
+
+        generated_slots = await self._ensure_generated_slots_for_today_async(now, companion_id=companion_id)
+        if generated_slots is not None:
+            schedule_name = "generated"
+            slots = generated_slots
+        else:
+            schedule_name, slots = self._pick_schedule(cfg, now, companion_id=companion_id)
+
+        for slot in slots:
+            try:
+                intervals = self._slot_intervals(slot, now)
+            except Exception:
+                continue
+            for start_dt, end_dt in intervals:
+                if start_dt <= now < end_dt:
+                    return {
+                        "activity": slot.get("activity", ""),
+                        "desc": slot.get("desc", ""),
+                        "start": start_dt.isoformat(),
+                        "end": end_dt.isoformat(),
+                        "companion_id": companion_id,
                         "schedule": schedule_name,
                         "source": "schedule",
                     }
@@ -310,6 +502,14 @@ class DailyHabitsPlugin(MCPPlugin):
                             "type": "string",
                             "description": "ISO 格式时间（可不带时区），默认使用配置的时区的当前时间。",
                         },
+                        "user_id": {
+                            "type": "string",
+                            "description": "当前会话对应的用户/伴侣 ID，用于自动识别伴侣作息。",
+                        },
+                        "session_id": {
+                            "type": "string",
+                            "description": "当前会话 ID，用于自动识别伴侣作息。",
+                        },
                         "include_context": {
                             "type": "boolean",
                             "description": "是否返回用于 System Prompt 的上下文文本。",
@@ -337,11 +537,19 @@ class DailyHabitsPlugin(MCPPlugin):
                         parsed_at = parsed_at.replace(tzinfo=self._timezone)
                 except Exception:
                     parsed_at = None
-            status = self._current_status(parsed_at)
+            plugin = self._plugin_for_runtime_scope(
+                user_id=params.get("user_id"),
+                session_id=params.get("session_id"),
+            )
+            status = await plugin._current_status_async(
+                parsed_at,
+                user_id=params.get("user_id"),
+                session_id=params.get("session_id"),
+            )
             include_context = params.get("include_context", True)
-            now = parsed_at or datetime.now(self._timezone)
-            context = self._build_context(status, now) if status and include_context else ""
-            return {"status": status, "context": context, "timezone": str(self._timezone)}
+            now = parsed_at or datetime.now(plugin._timezone)
+            context = plugin._build_context(status, now) if status and include_context else ""
+            return {"status": status, "context": context, "timezone": str(plugin._timezone)}
 
         if tool_name == "get_schedule":
             return self._load_config()
@@ -349,11 +557,14 @@ class DailyHabitsPlugin(MCPPlugin):
         raise ValueError(f"daily_habits 不支持的工具: {tool_name}")
 
     async def auto_context_block(self, user_message: str) -> Optional[str]:
-        status = self._current_status()
+        current_user_id = getattr(self, "_runtime_user_id", None)
+        current_session_id = getattr(self, "_runtime_session_id", None)
+        plugin = self._plugin_for_runtime_scope(current_user_id, current_session_id)
+        status = await plugin._current_status_async(user_id=current_user_id, session_id=current_session_id)
         if not status:
             return None
-        now = datetime.now(self._timezone)
-        return self._build_context(status, now)
+        now = datetime.now(plugin._timezone)
+        return plugin._build_context(status, now)
 
     def get_status(self) -> Dict[str, Any]:
         """提供给内部 API 使用的同步状态查询"""

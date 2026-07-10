@@ -120,7 +120,7 @@ class ContextBuilder:
         if companion_hint:
             dynamic_blocks.append(self._make_context_block("companion_hint", "关系表达提醒", companion_hint))
 
-        mcp_blocks = await self._collect_mcp_context(message)
+        mcp_blocks = await self._collect_mcp_context(message, user_id=user_id, session_id=session_id)
         if mcp_blocks:
             dynamic_blocks.append(self._make_context_block("mcp_context", "实时上下文", "\n".join(f"- {block}" for block in mcp_blocks)))
 
@@ -336,13 +336,23 @@ class ContextBuilder:
                 return None
         return None
 
-    async def _collect_mcp_context(self, message: str) -> List[str]:
+    async def _collect_mcp_context(
+        self,
+        message: str,
+        *,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> List[str]:
         """收集 MCP 自动上下文。"""
         mcp_manager: Optional[MCPManager] = getattr(self._bot, "mcp_manager", None)
         if not mcp_manager:
             return []
         try:
-            return await mcp_manager.collect_auto_context(message)
+            return await mcp_manager.collect_auto_context(
+                message,
+                user_id=user_id,
+                session_id=session_id,
+            )
         except Exception as e:
             print(f"[DEBUG] 检索 MCP 自动上下文失败: {e}")
             return []

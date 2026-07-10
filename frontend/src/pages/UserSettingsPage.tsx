@@ -1,15 +1,73 @@
-import React, { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Divider, Form, Input, InputNumber, Row, Select, Space, Spin, Switch, Tabs, message } from 'antd'
-import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import React, { useEffect, useMemo, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Row,
+  Select,
+  Space,
+  Spin,
+  Switch,
+  Tabs,
+  Typography,
+  message,
+} from 'antd'
+import {
+  DeleteOutlined,
+  ExperimentOutlined,
+  ReloadOutlined,
+  SaveOutlined,
+} from '@ant-design/icons'
 import api, { configApi } from '@/services/api'
 import { useAuth } from '../contexts/AuthContext'
 
+const { Text } = Typography
+
+type LLMTemplate = {
+  id: string
+  name: string
+  config: Record<string, any>
+}
+
 const { TextArea } = Input
+
+const llmProviderOptions = [
+  { value: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', modelPlaceholder: 'gpt-4o-mini' },
+  { value: 'siliconflow', label: 'SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1', modelPlaceholder: 'deepseek-ai/DeepSeek-V3' },
+  { value: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', modelPlaceholder: 'deepseek-chat' },
+  { value: 'qwen', label: '通义千问', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', modelPlaceholder: 'qwen-plus' },
+  { value: 'yunwu', label: 'Yunwu', baseUrl: 'https://yunwu.ai/v1', modelPlaceholder: 'gpt-4o-mini' },
+  { value: 'ollama', label: 'Ollama', baseUrl: 'http://127.0.0.1:11434/v1', modelPlaceholder: 'qwen2.5:7b' },
+]
 
 const segmentStrategyOptions = [
   { value: 'sentence', label: '按句子分段（更自然）' },
   { value: 'length', label: '按长度分段（更均匀）' },
 ]
+
+const cloneLlmConfig = (config: Record<string, any> | undefined | null) =>
+  JSON.parse(JSON.stringify(config || {}))
+
+const buildTemplateId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
+const normalizeTemplates = (value: any): LLMTemplate[] => {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value
+    .map((item: any, index: number) => ({
+      id: String(item?.id || `template_${index}`),
+      name: String(item?.name || '').trim(),
+      config: cloneLlmConfig(item?.config),
+    }))
+    .filter((item: LLMTemplate) => !!item.name)
+}
 
 const renderSegmentConfig = (adapterKey: 'qq' | 'linyu') => (
   <>
@@ -101,7 +159,17 @@ const UserSettingsPage: React.FC = () => {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [llmTesting, setLlmTesting] = useState(false)
+  const [llmTemplates, setLlmTemplates] = useState<LLMTemplate[]>([])
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>()
+  const [templateName, setTemplateName] = useState('')
   const { refreshUser } = useAuth()
+  const currentProvider = Form.useWatch(['llm', 'provider'], form)
+
+  const providerMeta = useMemo(
+    () => llmProviderOptions.find((item) => item.value === currentProvider),
+    [currentProvider]
+  )
 
   const load = async () => {
     setLoading(true)
@@ -114,6 +182,9 @@ const UserSettingsPage: React.FC = () => {
         ...cfg,
         auth: { ui_auth: auth.data },
       })
+      setLlmTemplates(normalizeTemplates((cfg as any)?.llm_templates))
+      setSelectedTemplateId(undefined)
+      setTemplateName('')
     } catch (error: any) {
       message.error(error.response?.data?.detail || '加载配置失败')
     } finally {
@@ -132,6 +203,7 @@ const UserSettingsPage: React.FC = () => {
       const auth = values.auth?.ui_auth || {}
       await configApi.updateConfig({
         llm: values.llm,
+        llm_templates: llmTemplates,
         adapters: values.adapters,
         daily_schedule_generation: values.daily_schedule_generation,
         image_generation: values.image_generation,
@@ -140,12 +212,119 @@ const UserSettingsPage: React.FC = () => {
       await api.put('/auth/settings', auth)
       message.success('系统配置已保存')
       await refreshUser()
-      load()
+      await load()
     } catch (error: any) {
       message.error(error.response?.data?.detail || '保存失败')
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleProviderChange = (provider: string) => {
+    const nextProvider = llmProviderOptions.find((item) => item.value === provider)
+    if (!nextProvider?.baseUrl) {
+      return
+    }
+    form.setFieldValue(['llm', 'api_base'], nextProvider.baseUrl)
+  }
+
+  const handleTestLLM = async () => {
+    const llm = cloneLlmConfig(form.getFieldValue('llm'))
+    if (!String(llm.provider || '').trim()) {
+      message.error('请先选择 LLM 提供商')
+      return
+    }
+    if (!String(llm.api_base || '').trim()) {
+      message.error('请先填写 API 地址')
+      return
+    }
+    if (!String(llm.api_key || '').trim()) {
+      message.error('请先填写 API Key')
+      return
+    }
+    if (!String(llm.model || '').trim()) {
+      message.error('请先填写模型名称')
+      return
+    }
+
+    try {
+      setLlmTesting(true)
+      const result = await configApi.testLLMConnection(llm)
+      if (result.success) {
+        message.success('当前 LLM 配置测试成功')
+      } else {
+        message.error(result.error || '当前 LLM 配置测试失败')
+      }
+    } finally {
+      setLlmTesting(false)
+    }
+  }
+
+  const handleSaveTemplate = () => {
+    const trimmedName = templateName.trim()
+    if (!trimmedName) {
+      message.error('请先输入模板名称')
+      return
+    }
+
+    const llm = cloneLlmConfig(form.getFieldValue('llm'))
+    if (!String(llm.provider || '').trim() || !String(llm.model || '').trim()) {
+      message.error('请先填写完整的提供商和模型，再保存模板')
+      return
+    }
+
+    let nextSelectedId = selectedTemplateId
+    let updated = false
+    const nextTemplates = llmTemplates.map((item) => {
+      if (item.name === trimmedName) {
+        updated = true
+        nextSelectedId = item.id
+        return {
+          ...item,
+          config: llm,
+        }
+      }
+      return item
+    })
+
+    if (!updated) {
+      const newTemplate: LLMTemplate = {
+        id: buildTemplateId(),
+        name: trimmedName,
+        config: llm,
+      }
+      nextTemplates.unshift(newTemplate)
+      nextSelectedId = newTemplate.id
+    }
+
+    setLlmTemplates(nextTemplates)
+    setSelectedTemplateId(nextSelectedId)
+    message.success(updated ? 'LLM 模板已更新' : 'LLM 模板已保存')
+  }
+
+  const handleLoadTemplate = () => {
+    const template = llmTemplates.find((item) => item.id === selectedTemplateId)
+    if (!template) {
+      message.error('请先选择一个模板')
+      return
+    }
+    form.setFieldValue('llm', cloneLlmConfig(template.config))
+    setTemplateName(template.name)
+    message.success(`已载入模板：${template.name}`)
+  }
+
+  const handleDeleteTemplate = () => {
+    const template = llmTemplates.find((item) => item.id === selectedTemplateId)
+    if (!template) {
+      message.error('请先选择一个模板')
+      return
+    }
+    setLlmTemplates(llmTemplates.filter((item) => item.id !== template.id))
+    setSelectedTemplateId(undefined)
+    if (templateName.trim() === template.name) {
+      setTemplateName('')
+    }
+    message.success(`已删除模板：${template.name}`)
   }
 
   return (
@@ -161,124 +340,245 @@ const UserSettingsPage: React.FC = () => {
           }
         >
           <Alert
-            title="个人版使用 data/personal/config.yaml 作为唯一配置来源，提示词与底图保存在同一资料目录。修改适配器连接参数后，部分后台连接可能需要重启服务。"
+            message="当前页面使用 data/personal/config.yaml 作为唯一配置来源。修改适配器连接参数后，部分后台连接可能需要重启服务。"
+            description="LLM 模板会跟随当前配置一起保存，方便快速切换不同提供商、模型和密钥组合。"
             type="info"
             showIcon
             style={{ marginBottom: 20 }}
           />
+
           <Form form={form} layout="vertical">
-          <Tabs
-            items={[
-              {
-                key: 'auth',
-                label: '身份验证',
-                children: (
-                  <>
-                    <Form.Item name={['auth', 'ui_auth', 'enabled']} label="启用控制台身份验证" valuePropName="checked">
-                      <Switch checkedChildren="启用" unCheckedChildren="关闭" />
-                    </Form.Item>
-                    <Row gutter={16}>
-                      <Col span={12}>
-                        <Form.Item name={['auth', 'ui_auth', 'username']} label="管理账号" rules={[{ required: true }]}>
-                          <Input autoComplete="username" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={12}>
-                        <Form.Item name={['auth', 'ui_auth', 'password']} label="管理密码" rules={[{ required: true }]}>
-                          <Input.Password autoComplete="current-password" />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  </>
-                ),
-              },
-              {
-                key: 'llm',
-                label: 'LLM',
-                children: (
-                  <>
-                    <Form.Item name={['llm', 'provider']} label="提供商">
-                      <Select options={[
-                        { value: 'openai', label: 'OpenAI' },
-                        { value: 'siliconflow', label: 'SiliconFlow' },
-                        { value: 'deepseek', label: 'DeepSeek' },
-                        { value: 'qwen', label: '通义千问' },
-                        { value: 'yunwu', label: 'Yunwu' },
-                        { value: 'ollama', label: 'Ollama' },
-                      ]} />
-                    </Form.Item>
-                    <Form.Item name={['llm', 'api_base']} label="API 地址"><Input /></Form.Item>
-                    <Form.Item name={['llm', 'api_key']} label="API Key"><Input.Password /></Form.Item>
-                    <Form.Item name={['llm', 'model']} label="模型"><Input /></Form.Item>
-                    <Row gutter={16}>
-                      <Col span={12}><Form.Item name={['llm', 'temperature']} label="Temperature"><InputNumber min={0} max={2} step={0.1} style={{ width: '100%' }} /></Form.Item></Col>
-                      <Col span={12}><Form.Item name={['llm', 'max_tokens']} label="Max Tokens"><InputNumber min={1} max={128000} style={{ width: '100%' }} /></Form.Item></Col>
-                    </Row>
-                  </>
-                ),
-              },
-              {
-                key: 'adapters',
-                label: '适配器',
-                children: (
-                  <>
-                    <Form.Item name={['adapters', 'console', 'enabled']} label="启用控制台适配器" valuePropName="checked">
-                      <Switch />
-                    </Form.Item>
-                    <Card size="small" title="QQ" style={{ marginBottom: 16 }}>
-                      <Form.Item name={['adapters', 'qq', 'enabled']} label="启用 QQ" valuePropName="checked"><Switch /></Form.Item>
+            <Tabs
+              items={[
+                {
+                  key: 'auth',
+                  label: '身份验证',
+                  children: (
+                    <>
+                      <Form.Item name={['auth', 'ui_auth', 'enabled']} label="启用控制台身份验证" valuePropName="checked">
+                        <Switch checkedChildren="启用" unCheckedChildren="关闭" />
+                      </Form.Item>
                       <Row gutter={16}>
-                        <Col span={16}><Form.Item name={['adapters', 'qq', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
-                        <Col span={8}><Form.Item name={['adapters', 'qq', 'ws_port']} label="端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
+                        <Col span={12}>
+                          <Form.Item name={['auth', 'ui_auth', 'username']} label="管理账号" rules={[{ required: true }]}>
+                            <Input autoComplete="username" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item name={['auth', 'ui_auth', 'password']} label="管理密码" rules={[{ required: true }]}>
+                            <Input.Password autoComplete="current-password" />
+                          </Form.Item>
+                        </Col>
                       </Row>
-                      <Form.Item name={['adapters', 'qq', 'access_token']} label="访问令牌"><Input.Password /></Form.Item>
-                      <Form.Item name={['adapters', 'qq', 'need_at']} label="群聊需要 @ 机器人" valuePropName="checked"><Switch /></Form.Item>
-                    </Card>
-                    <Card size="small" title="Linyu">
-                      <Form.Item name={['adapters', 'linyu', 'enabled']} label="启用 Linyu 适配器" valuePropName="checked"><Switch /></Form.Item>
+                    </>
+                  ),
+                },
+                {
+                  key: 'llm',
+                  label: 'LLM',
+                  children: (
+                    <>
+                      <Card size="small" title="LLM 模板" style={{ marginBottom: 16 }}>
+                        <Row gutter={12} align="bottom">
+                          <Col xs={24} md={12}>
+                            <Form.Item label="已保存模板" style={{ marginBottom: 12 }}>
+                              <Select
+                                allowClear
+                                placeholder={llmTemplates.length ? '选择一个模板' : '暂无模板'}
+                                value={selectedTemplateId}
+                                onChange={(value) => {
+                                  setSelectedTemplateId(value)
+                                  const template = llmTemplates.find((item) => item.id === value)
+                                  if (template) {
+                                    setTemplateName(template.name)
+                                  }
+                                }}
+                                options={llmTemplates.map((item) => ({
+                                  value: item.id,
+                                  label: item.name,
+                                }))}
+                              />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} md={12}>
+                            <Space wrap style={{ marginBottom: 12 }}>
+                              <Button onClick={handleLoadTemplate}>读取模板</Button>
+                              <Button danger icon={<DeleteOutlined />} onClick={handleDeleteTemplate}>删除模板</Button>
+                            </Space>
+                          </Col>
+                        </Row>
+
+                        <Row gutter={12} align="bottom">
+                          <Col xs={24} md={16}>
+                            <Form.Item label="模板名称" style={{ marginBottom: 0 }}>
+                              <Input
+                                placeholder="例如：DeepSeek 日常对话 / OpenAI 高质量模式"
+                                value={templateName}
+                                onChange={(event) => setTemplateName(event.target.value)}
+                              />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} md={8}>
+                            <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTemplate} block>
+                              保存当前配置为模板
+                            </Button>
+                          </Col>
+                        </Row>
+
+                        <div style={{ marginTop: 12 }}>
+                          <Text type="secondary">
+                            已保存 {llmTemplates.length} 个模板。保存配置后，这些模板会一并写入配置文件。
+                          </Text>
+                        </div>
+                      </Card>
+
+                      <Row gutter={16}>
+                        <Col xs={24} md={18}>
+                          <Form.Item name={['llm', 'provider']} label="提供商">
+                            <Select options={llmProviderOptions.map(({ value, label }) => ({ value, label }))} onChange={handleProviderChange} />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={6}>
+                          <Form.Item label="连通性检测">
+                            <Button
+                              icon={<ExperimentOutlined />}
+                              onClick={handleTestLLM}
+                              loading={llmTesting}
+                              block
+                            >
+                              测试当前配置
+                            </Button>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Form.Item
+                        name={['llm', 'api_base']}
+                        label="API 地址"
+                        help={
+                          currentProvider === 'yunwu'
+                            ? '如遇兼容问题，可尝试 https://yunwu.ai 或 https://yunwu.ai/v1。'
+                            : currentProvider === 'ollama'
+                              ? '本地 Ollama 常见兼容地址为 http://127.0.0.1:11434/v1。'
+                              : undefined
+                        }
+                      >
+                        <Input placeholder={providerMeta?.baseUrl || 'https://api.openai.com/v1'} />
+                      </Form.Item>
+
+                      <Form.Item name={['llm', 'api_key']} label="API Key">
+                        <Input.Password />
+                      </Form.Item>
+
+                      <Form.Item name={['llm', 'model']} label="模型">
+                        <Input placeholder={providerMeta?.modelPlaceholder || '请输入模型名称'} />
+                      </Form.Item>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item name={['llm', 'temperature']} label="Temperature">
+                            <InputNumber min={0} max={2} step={0.1} style={{ width: '100%' }} />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item name={['llm', 'max_tokens']} label="Max Tokens">
+                            <InputNumber min={1} max={128000} style={{ width: '100%' }} />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    </>
+                  ),
+                },
+                {
+                  key: 'adapters',
+                  label: '适配器',
+                  children: (
+                    <>
+                      <Form.Item name={['adapters', 'console', 'enabled']} label="启用控制台适配器" valuePropName="checked">
+                        <Switch />
+                      </Form.Item>
+                      <Card size="small" title="QQ" style={{ marginBottom: 16 }}>
+                        <Form.Item name={['adapters', 'qq', 'enabled']} label="启用 QQ" valuePropName="checked"><Switch /></Form.Item>
+                        <Row gutter={16}>
+                          <Col span={16}><Form.Item name={['adapters', 'qq', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
+                          <Col span={8}><Form.Item name={['adapters', 'qq', 'ws_port']} label="端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
+                        </Row>
+                        <Form.Item name={['adapters', 'qq', 'access_token']} label="访问令牌"><Input.Password /></Form.Item>
+                        <Form.Item name={['adapters', 'qq', 'need_at']} label="群聊需要 @ 机器人" valuePropName="checked"><Switch /></Form.Item>
+                      </Card>
+                      <Card size="small" title="Linyu">
+                        <Form.Item name={['adapters', 'linyu', 'enabled']} label="启用 Linyu 适配器" valuePropName="checked"><Switch /></Form.Item>
+                        <Row gutter={16}>
+                          <Col span={12}><Form.Item name={['adapters', 'linyu', 'http_host']} label="HTTP 地址"><Input /></Form.Item></Col>
+                          <Col span={12}><Form.Item name={['adapters', 'linyu', 'http_port']} label="HTTP 端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
+                        </Row>
+                        <Row gutter={16}>
+                          <Col span={12}><Form.Item name={['adapters', 'linyu', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
+                          <Col span={12}><Form.Item name={['adapters', 'linyu', 'ws_port']} label="WebSocket 端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
+                        </Row>
+                      </Card>
+                    </>
+                  ),
+                },
+                {
+                  key: 'message-sending',
+                  label: '分段发送',
+                  children: (
+                    <>
                       <Alert
+                        message="这里集中配置消息拆分和连续消息合并，不影响适配器连接参数。"
                         type="info"
                         showIcon
-                        style={{ marginBottom: 16 }}
-                        message="伴侣账号已迁移到账号管理"
-                        description="这里不再维护 Linyu 伴侣登录账号。该页面只配置连接服务器、分段发送和防抖等适配器参数。伴侣账号、绑定关系和人格提示词请到“账号管理”和“人格设定”页面维护。"
+                        style={{ marginBottom: 20 }}
                       />
+                      <Card size="small" title="QQ 分段与防抖" style={{ marginBottom: 16 }}>
+                        {renderSegmentConfig('qq')}
+                        {renderDebounceConfig('qq')}
+                      </Card>
+                      <Card size="small" title="Linyu 分段与防抖">
+                        {renderSegmentConfig('linyu')}
+                        {renderDebounceConfig('linyu')}
+                      </Card>
+                    </>
+                  ),
+                },
+                {
+                  key: 'daily-schedule',
+                  label: '作息生成',
+                  children: (
+                    <>
+                      <Form.Item name={['daily_schedule_generation', 'enabled']} label="启用自动作息生成" valuePropName="checked">
+                        <Switch checkedChildren="启用" unCheckedChildren="关闭" />
+                      </Form.Item>
                       <Row gutter={16}>
-                        <Col span={12}><Form.Item name={['adapters', 'linyu', 'http_host']} label="HTTP 地址"><Input /></Form.Item></Col>
-                        <Col span={12}><Form.Item name={['adapters', 'linyu', 'http_port']} label="HTTP 端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
+                        <Col span={12}>
+                          <Form.Item name={['daily_schedule_generation', 'generate_window_start']} label="生成窗口开始">
+                            <Input placeholder="00:00" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item name={['daily_schedule_generation', 'generate_window_end']} label="生成窗口结束">
+                            <Input placeholder="06:00" />
+                          </Form.Item>
+                        </Col>
                       </Row>
-                      <Row gutter={16}>
-                        <Col span={12}><Form.Item name={['adapters', 'linyu', 'ws_host']} label="WebSocket 地址"><Input /></Form.Item></Col>
-                        <Col span={12}><Form.Item name={['adapters', 'linyu', 'ws_port']} label="WebSocket 端口"><InputNumber min={1} max={65535} style={{ width: '100%' }} /></Form.Item></Col>
-                      </Row>
-                    </Card>
-                  </>
-                ),
-              },
-              {
-                key: 'message-sending',
-                label: '分段发送',
-                children: (
-                  <>
-                    <Alert
-                      title="这里集中配置消息拆分和连续消息合并，不影响适配器连接参数。"
-                      type="info"
-                      showIcon
-                      style={{ marginBottom: 20 }}
-                    />
-                    <Card size="small" title="QQ 分段与防抖" style={{ marginBottom: 16 }}>
-                      {renderSegmentConfig('qq')}
-                      {renderDebounceConfig('qq')}
-                    </Card>
-                    <Card size="small" title="Linyu 分段与防抖">
-                      {renderSegmentConfig('linyu')}
-                      {renderDebounceConfig('linyu')}
-                    </Card>
-                  </>
-                ),
-              },
-            ]}
-          />
+                      <Form.Item name={['daily_schedule_generation', 'timezone']} label="时区">
+                        <Input placeholder="Asia/Shanghai" />
+                      </Form.Item>
+                      <Form.Item name={['daily_schedule_generation', 'persona_name']} label="角色名称">
+                        <Input />
+                      </Form.Item>
+                      <Form.Item name={['daily_schedule_generation', 'persona_desc']} label="角色描述">
+                        <TextArea rows={3} />
+                      </Form.Item>
+                      <Form.Item name={['daily_schedule_generation', 'prompt_template']} label="生成提示词模板">
+                        <TextArea rows={8} />
+                      </Form.Item>
+                    </>
+                  ),
+                },
+              ]}
+            />
           </Form>
         </Card>
       </Spin>

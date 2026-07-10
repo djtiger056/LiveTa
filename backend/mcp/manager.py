@@ -311,7 +311,13 @@ class MCPManager:
             return await runner(tool_name, params or {})
         return await asyncio.to_thread(runner, tool_name, params or {})
 
-    async def collect_auto_context(self, user_message: str) -> List[str]:
+    async def collect_auto_context(
+        self,
+        user_message: str,
+        *,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> List[str]:
         """收集需要自动注入的上下文"""
         blocks: List[str] = []
         for name, plugin in self._plugins.items():
@@ -319,6 +325,8 @@ class MCPManager:
                 continue
             try:
                 context_fn = plugin.auto_context_block
+                setattr(plugin, "_runtime_user_id", user_id)
+                setattr(plugin, "_runtime_session_id", session_id)
                 if asyncio.iscoroutinefunction(context_fn):
                     block = await context_fn(user_message)
                 else:
@@ -327,6 +335,15 @@ class MCPManager:
                     blocks.append(f"[{name}] {block}")
             except Exception as exc:
                 print(f"[MCP] 收集插件 {name} 自动上下文失败: {exc}")
+            finally:
+                try:
+                    delattr(plugin, "_runtime_user_id")
+                except Exception:
+                    pass
+                try:
+                    delattr(plugin, "_runtime_session_id")
+                except Exception:
+                    pass
         return blocks
 
     def install_plugin(

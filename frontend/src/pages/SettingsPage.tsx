@@ -91,11 +91,11 @@ const SettingsPage: React.FC = () => {
   const handleTestLLM = async () => {
     try {
       setTesting(true)
-      const success = await configApi.testLLMConnection()
-      if (success) {
+      const result = await configApi.testLLMConnection()
+      if (result.success) {
         message.success('LLM连接测试成功')
       } else {
-        message.error('LLM连接测试失败')
+        message.error(result.error || 'LLM连接测试失败')
       }
     } catch (error) {
       message.error('LLM连接测试失败')

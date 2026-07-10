@@ -65,6 +65,34 @@ class CompanionUpdateRequest(BaseModel):
     metadata: Optional[Dict[str, Any]] = None
 
 
+class LegacyLinyuAIAccountRequest(BaseModel):
+    """兼容旧版 /ai-accounts/linyu 请求体。"""
+
+    companion_name: str = ""
+    account_name: str = Field(min_length=1)
+    account: Optional[str] = None
+    password: str = ""
+    remote_user_id: Optional[str] = None
+    enabled: bool = True
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+    bound_account_ids: List[int] = Field(default_factory=list)
+    target_account_id: Optional[int] = None
+
+
+class LegacyLinyuAIAccountUpdateRequest(BaseModel):
+    """兼容旧版 /ai-accounts/linyu/{id} 更新请求体。"""
+
+    companion_name: Optional[str] = None
+    account_name: Optional[str] = None
+    account: Optional[str] = None
+    password: Optional[str] = None
+    remote_user_id: Optional[str] = None
+    enabled: Optional[bool] = None
+    metadata: Optional[Dict[str, Any]] = None
+    bound_account_ids: Optional[List[int]] = None
+    target_account_id: Optional[int] = None
+
+
 class BindingRequest(BaseModel):
     user_account_ids: List[int] = Field(default_factory=list)
 
@@ -440,7 +468,7 @@ async def delete_companion(companion_id: int):
 
 
 @router.post("/ai-accounts/linyu", status_code=status.HTTP_201_CREATED)
-async def create_linyu_ai_account(request: CompanionRequest):
+async def create_linyu_ai_account(request: LegacyLinyuAIAccountRequest):
     payload = _normalize_ai_payload(request.model_dump())
     payload = await _resolve_ai_remote_user_id(payload)
     account = account_registry.upsert_linyu_ai_account(**payload)
@@ -449,26 +477,11 @@ async def create_linyu_ai_account(request: CompanionRequest):
 
 
 @router.put("/ai-accounts/linyu/{ai_account_id}")
-async def update_linyu_ai_account(ai_account_id: int, request: CompanionUpdateRequest):
+async def update_linyu_ai_account(ai_account_id: int, request: LegacyLinyuAIAccountUpdateRequest):
     existing = account_registry.get_linyu_ai_account(ai_account_id)
     if not existing:
         raise HTTPException(status_code=404, detail="AI 账号不存在")
-    if request.platform_accounts is not None:
-        linyu_accounts = [item.model_dump() for item in request.platform_accounts if item.platform == "linyu"]
-        if not linyu_accounts:
-            raise HTTPException(status_code=400, detail="至少保留一个 Linyu 平台账号")
-        linyu = linyu_accounts[0]
-        payload = {
-            "companion_name": request.companion_name,
-            "account_name": linyu.get("account_name"),
-            "password": linyu.get("password"),
-            "remote_user_id": linyu.get("remote_user_id"),
-            "enabled": request.enabled if request.enabled is not None else linyu.get("enabled"),
-            "bound_account_ids": request.bound_account_ids,
-            "metadata": request.metadata,
-        }
-    else:
-        payload = _normalize_ai_payload(request.model_dump(exclude_unset=True), existing)
+    payload = _normalize_ai_payload(request.model_dump(exclude_unset=True), existing)
     payload = await _resolve_ai_remote_user_id(payload, existing)
     account = account_registry.update_linyu_ai_account(ai_account_id, payload)
     if not account:

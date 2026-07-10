@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
   Badge,
@@ -11,11 +11,11 @@ import {
   InputNumber,
   Popconfirm,
   Row,
+  Select,
   Space,
   Switch,
   Table,
   Tag,
-  TimePicker,
   Tooltip,
   Typography,
   message,
@@ -30,7 +30,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { dailyScheduleApi } from '@/services/api'
+import { accountsApi, dailyScheduleApi, LinyuAIAccount } from '@/services/api'
 import {
   DailyScheduleGenConfig,
   GeneratedScheduleData,
@@ -54,7 +54,25 @@ const DEFAULT_CONFIG: DailyScheduleGenConfig = {
   llm: null,
 }
 
-/** 判断当前时间是否在某个时间段内（HH:MM 格式） */
+const companionIdOf = (account: LinyuAIAccount): string => account.companion_id || `companion:${account.id}`
+const getPlatformAccounts = (account?: LinyuAIAccount) => Array.isArray(account?.platform_accounts) ? account.platform_accounts : []
+
+const companionLabel = (account?: LinyuAIAccount): string => {
+  if (!account) return ''
+  return account.companion_name || account.account_name || `伴侣 ${account.id}`
+}
+
+const platformLabel = (account?: LinyuAIAccount): string => {
+  if (!account) return '-'
+  const platforms = getPlatformAccounts(account)
+  if (!platforms.length) {
+    return account.account_name || account.account || '-'
+  }
+  return platforms
+    .map((item) => `${String(item.platform).toUpperCase()}:${item.account_name}`)
+    .join(' / ')
+}
+
 function isCurrentSlot(start: string, end: string): boolean {
   const now = dayjs()
   const nowMin = now.hour() * 60 + now.minute()
@@ -65,11 +83,9 @@ function isCurrentSlot(start: string, end: string): boolean {
   if (endMin > startMin) {
     return nowMin >= startMin && nowMin < endMin
   }
-  // 跨午夜
   return nowMin >= startMin || nowMin < endMin
 }
 
-/** 格式化 ISO 时间字符串为本地可读格式 */
 function fmtDatetime(iso: string | null | undefined): string {
   if (!iso) return '暂无'
   const d = dayjs(iso)
@@ -78,6 +94,8 @@ function fmtDatetime(iso: string | null | undefined): string {
 
 const DailySchedulePage: React.FC = () => {
   const [form] = Form.useForm<FormValues>()
+  const [companions, setCompanions] = useState<LinyuAIAccount[]>([])
+  const [selectedAIId, setSelectedAIId] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
@@ -85,48 +103,88 @@ const DailySchedulePage: React.FC = () => {
   const [today, setToday] = useState<GeneratedScheduleData | null>(null)
   const useCustomLlm = Form.useWatch('use_custom_llm', form)
 
-  useEffect(() => {
-    loadAll()
-  }, [])
+  const selectedCompanion = useMemo(
+    () => companions.find((item) => item.id === selectedAIId),
+    [companions, selectedAIId]
+  )
+  const selectedCompanionId = selectedCompanion ? companionIdOf(selectedCompanion) : ''
 
-  const loadAll = async () => {
-    setLoading(true)
+  const applyFormConfig = (cfg: DailyScheduleGenConfig) => {
+    form.setFieldsValue({
+      ...DEFAULT_CONFIG,
+      ...cfg,
+      use_custom_llm: !!cfg.llm,
+      llm: cfg.llm ?? {
+        provider: 'openai',
+        api_base: '',
+        api_key: '',
+        model: '',
+        temperature: 0.9,
+        max_tokens: 2000,
+      },
+    })
+  }
+
+  const loadCompanions = async () => {
+    const data = await accountsApi.listCompanions()
+    setCompanions(data)
+    setSelectedAIId((prev) => {
+      if (prev && data.some((item) => item.id === prev)) return prev
+      return data[0]?.id ?? null
+    })
+  }
+
+  const loadScheduleState = async (companionId?: string) => {
+    const [cfg, stat] = await Promise.all([
+      dailyScheduleApi.getConfig(companionId),
+      dailyScheduleApi.getStatus(companionId),
+    ])
+    applyFormConfig(cfg)
+    setStatus(stat)
     try {
-      const [cfg, stat] = await Promise.all([
-        dailyScheduleApi.getConfig(),
-        dailyScheduleApi.getStatus(),
-      ])
-      form.setFieldsValue({
-        ...DEFAULT_CONFIG,
-        ...cfg,
-        use_custom_llm: !!cfg.llm,
-        llm: cfg.llm ?? {
-          provider: 'openai',
-          api_base: '',
-          api_key: '',
-          model: '',
-          temperature: 0.9,
-          max_tokens: 2000,
-        },
-      })
-      setStatus(stat)
-    } catch {
-      message.error('加载每日作息生成配置失败')
-    } finally {
-      setLoading(false)
-    }
-    // 单独加载今日作息，404 不算错误
-    try {
-      const data = await dailyScheduleApi.getToday()
+      const data = await dailyScheduleApi.getToday(companionId)
       setToday(data)
     } catch {
       setToday(null)
     }
   }
 
+  const loadAll = async () => {
+    setLoading(true)
+    try {
+      await loadCompanions()
+    } catch (error: any) {
+      message.error(error.response?.data?.detail || '加载伴侣列表失败')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadAll()
+  }, [])
+
+  useEffect(() => {
+    const run = async () => {
+      setLoading(true)
+      try {
+        await loadScheduleState(selectedCompanionId || undefined)
+      } catch (error: any) {
+        message.error(error.response?.data?.detail || '加载每日作息生成配置失败')
+        setStatus(null)
+        setToday(null)
+        applyFormConfig(DEFAULT_CONFIG)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    run()
+  }, [selectedCompanionId])
+
   const refreshStatus = async () => {
     try {
-      const stat = await dailyScheduleApi.getStatus()
+      const stat = await dailyScheduleApi.getStatus(selectedCompanionId || undefined)
       setStatus(stat)
     } catch {
       setStatus(null)
@@ -135,7 +193,7 @@ const DailySchedulePage: React.FC = () => {
 
   const refreshToday = async () => {
     try {
-      const data = await dailyScheduleApi.getToday()
+      const data = await dailyScheduleApi.getToday(selectedCompanionId || undefined)
       setToday(data)
     } catch {
       setToday(null)
@@ -143,6 +201,10 @@ const DailySchedulePage: React.FC = () => {
   }
 
   const saveConfig = async () => {
+    if (!selectedCompanionId) {
+      message.warning('请先选择一个 AI 伴侣')
+      return
+    }
     try {
       const values = await form.validateFields()
       setSaving(true)
@@ -156,21 +218,25 @@ const DailySchedulePage: React.FC = () => {
         timezone: values.timezone || '',
         llm: values.use_custom_llm ? (values.llm ?? {}) : null,
       }
-      await dailyScheduleApi.saveConfig(payload)
-      message.success('配置已保存')
+      await dailyScheduleApi.saveConfig(payload, selectedCompanionId)
+      message.success(`已保存 ${companionLabel(selectedCompanion)} 的作息配置`)
       await refreshStatus()
     } catch (err: any) {
-      if (err?.errorFields) return // antd 表单校验失败，不弹错误
-      message.error('保存失败，请检查表单内容')
+      if (err?.errorFields) return
+      message.error(err?.response?.data?.detail || '保存失败，请检查表单内容')
     } finally {
       setSaving(false)
     }
   }
 
   const triggerGenerate = async (force = false) => {
+    if (!selectedCompanionId) {
+      message.warning('请先选择一个 AI 伴侣')
+      return
+    }
     setGenerating(true)
     try {
-      const result = await dailyScheduleApi.generate(force)
+      const result = await dailyScheduleApi.generate(force, selectedCompanionId)
       if (result.success) {
         message.success(result.message)
       } else {
@@ -184,7 +250,6 @@ const DailySchedulePage: React.FC = () => {
     }
   }
 
-  // ---- 状态标签 ----
   const statusBadge = () => {
     if (!status) return <Badge status="default" text="未知" />
     if (!status.config_enabled) return <Badge status="default" text="已禁用" />
@@ -192,7 +257,6 @@ const DailySchedulePage: React.FC = () => {
     return <Badge status="warning" text="今日未生成" />
   }
 
-  // ---- 今日作息表格列 ----
   const columns = [
     {
       title: '时间段',
@@ -237,31 +301,61 @@ const DailySchedulePage: React.FC = () => {
 
   return (
     <div style={{ padding: '0 24px' }}>
-      {/* 页头 */}
       <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
         <Col>
           <Title level={3} style={{ margin: 0 }}>
             每日作息生成
           </Title>
           <Text type="secondary">
-            用 LLM 每天生成一份有随机性的全天作息，自动注入"你在干嘛"类回复上下文。
+            每个 AI 伴侣维护自己独立的全天作息表，生成结果会按伴侣隔离注入回复上下文。
           </Text>
         </Col>
         <Col>
           <Space>
             <Button icon={<ReloadOutlined />} onClick={loadAll} loading={loading}>
-              重新加载
+              刷新伴侣列表
             </Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={saveConfig} loading={saving}>
-              保存配置
+            <Button type="primary" icon={<SaveOutlined />} onClick={saveConfig} loading={saving} disabled={!selectedCompanionId}>
+              保存当前伴侣配置
             </Button>
           </Space>
         </Col>
       </Row>
 
       <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        <Card title="选择 AI 伴侣" loading={loading}>
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            <Select
+              style={{ width: 420, maxWidth: '100%' }}
+              placeholder="选择一个 AI 伴侣"
+              value={selectedAIId ?? undefined}
+              onChange={setSelectedAIId}
+              loading={loading}
+              options={companions.map((item) => ({
+                value: item.id,
+                label: `${companionLabel(item)} / ${platformLabel(item)}`,
+              }))}
+              optionFilterProp="label"
+              showSearch
+            />
 
-        {/* 今日状态卡片 */}
+            {selectedCompanion ? (
+              <Space wrap>
+                <Tag color="blue">{companionLabel(selectedCompanion)}</Tag>
+                <Text type="secondary">平台账号: {platformLabel(selectedCompanion)}</Text>
+                <Text type="secondary">当前页面保存与生成的都是这个伴侣的独立作息</Text>
+              </Space>
+            ) : (
+              <Alert
+                type="info"
+                showIcon
+                message="暂无可用伴侣"
+                description="请先到账号管理中创建至少一个 AI 伴侣，再回来配置独立作息。"
+              />
+            )}
+          </Space>
+        </Card>
+
         <Card
           title={
             <Space>
@@ -277,18 +371,19 @@ const DailySchedulePage: React.FC = () => {
                 icon={<ThunderboltOutlined />}
                 onClick={() => triggerGenerate(false)}
                 loading={generating}
-                disabled={status?.generated}
+                disabled={!selectedCompanionId || status?.generated}
               >
                 手动生成
               </Button>
               <Popconfirm
                 title="确认强制重新生成？"
-                description="这会覆盖 data/generated_schedule.json 中今天的作息表。"
+                description="这会覆盖当前伴侣今天已生成的作息表。"
                 okText="重新生成"
                 cancelText="取消"
                 onConfirm={() => triggerGenerate(true)}
+                disabled={!selectedCompanionId}
               >
-                <Button danger icon={<CloudSyncOutlined />} loading={generating}>
+                <Button danger icon={<CloudSyncOutlined />} loading={generating} disabled={!selectedCompanionId}>
                   强制重生成
                 </Button>
               </Popconfirm>
@@ -296,6 +391,12 @@ const DailySchedulePage: React.FC = () => {
           }
         >
           <Row gutter={24}>
+            <Col span={6}>
+              <Text type="secondary">当前伴侣</Text>
+              <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
+                {selectedCompanion ? companionLabel(selectedCompanion) : '未选择'}
+              </Paragraph>
+            </Col>
             <Col span={6}>
               <Text type="secondary">生成日期</Text>
               <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
@@ -314,26 +415,19 @@ const DailySchedulePage: React.FC = () => {
                 {status?.slot_count ?? 0} 段
               </Paragraph>
             </Col>
-            <Col span={6}>
-              <Text type="secondary">自动生成</Text>
-              <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
-                {status?.config_enabled ? '✅ 开启' : '⛔ 关闭'}
-              </Paragraph>
-            </Col>
           </Row>
 
-          {!today && !loading && (
+          {!today && selectedCompanionId && !loading && (
             <Alert
               type="info"
               showIcon
-              message="今天还没有可预览的生成作息"
-              description="可以等待凌晨窗口自动生成，也可以点击「手动生成」立即测试。"
+              message="这个伴侣今天还没有可预览的生成作息"
+              description="可以等待自动窗口触发，也可以手动点击“手动生成”立即测试。"
               style={{ marginTop: 16 }}
             />
           )}
         </Card>
 
-        {/* 今日作息时间表 */}
         {today && (
           <Card
             title={
@@ -363,15 +457,12 @@ const DailySchedulePage: React.FC = () => {
           </Card>
         )}
 
-        {/* 配置表单 */}
         <Form form={form} layout="vertical" initialValues={DEFAULT_CONFIG}>
-
-          {/* 生成规则 */}
           <Card title="生成规则" loading={loading} style={{ marginBottom: 16 }}>
             <Row gutter={16}>
               <Col span={4}>
                 <Form.Item name="enabled" label="启用自动生成" valuePropName="checked">
-                  <Switch checkedChildren="启用" unCheckedChildren="禁用" />
+                  <Switch checkedChildren="启用" unCheckedChildren="禁用" disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
               <Col span={6}>
@@ -380,7 +471,7 @@ const DailySchedulePage: React.FC = () => {
                   label="时区"
                   tooltip="留空则使用主动聊天配置或 Asia/Shanghai"
                 >
-                  <Input placeholder="Asia/Shanghai" />
+                  <Input placeholder="Asia/Shanghai" disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
               <Col span={7}>
@@ -392,7 +483,7 @@ const DailySchedulePage: React.FC = () => {
                     { pattern: /^\d{2}:\d{2}$/, message: '格式 HH:MM' },
                   ]}
                 >
-                  <Input placeholder="00:00" maxLength={5} />
+                  <Input placeholder="00:00" maxLength={5} disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
               <Col span={7}>
@@ -404,7 +495,7 @@ const DailySchedulePage: React.FC = () => {
                     { pattern: /^\d{2}:\d{2}$/, message: '格式 HH:MM' },
                   ]}
                 >
-                  <Input placeholder="06:00" maxLength={5} />
+                  <Input placeholder="06:00" maxLength={5} disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
             </Row>
@@ -412,21 +503,20 @@ const DailySchedulePage: React.FC = () => {
               type="info"
               showIcon
               message="自动生成由后端 scheduler 每 60 秒检查一次"
-              description="只有当前时间落在生成窗口内、且今天尚未生成时才会调用 LLM；手动生成不受时间窗口限制。"
+              description="系统会按伴侣分别检查：只要该伴侣今天尚未生成且配置启用，就会生成自己独立的一份作息。"
             />
           </Card>
 
-          {/* 人设注入 */}
           <Card title="人设注入" loading={loading} style={{ marginBottom: 16 }}>
             <Row gutter={16}>
               <Col span={6}>
                 <Form.Item name="persona_name" label="人设名称">
-                  <Input placeholder="小馨" />
+                  <Input placeholder="小馨" disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
               <Col span={18}>
                 <Form.Item name="persona_desc" label="人设描述">
-                  <Input placeholder="温柔黏人的大三外语系女生，异地恋，校园生活..." />
+                  <Input placeholder="温柔黏人的大三外语系女生，异地恋，校园生活..." disabled={!selectedCompanionId} />
                 </Form.Item>
               </Col>
             </Row>
@@ -443,20 +533,20 @@ const DailySchedulePage: React.FC = () => {
             >
               <TextArea
                 rows={8}
+                disabled={!selectedCompanionId}
                 placeholder="留空则使用内置提示词模板。可用变量：{weekday_cn}、{date_str}、{weekday_hint}、{persona_name}、{persona_desc}"
               />
             </Form.Item>
           </Card>
 
-          {/* LLM 覆盖配置 */}
           <Card title="LLM 覆盖配置" loading={loading}>
             <Form.Item
               name="use_custom_llm"
               label="使用独立 LLM"
               valuePropName="checked"
-              tooltip="关闭时复用全局 LLM 配置；开启时仅作息生成使用这里的模型，适合用低成本模型生成作息。"
+              tooltip="关闭时复用全局 LLM 配置；开启时仅当前伴侣的作息生成使用这里的模型。"
             >
-              <Switch checkedChildren="独立配置" unCheckedChildren="复用全局" />
+              <Switch checkedChildren="独立配置" unCheckedChildren="复用全局" disabled={!selectedCompanionId} />
             </Form.Item>
 
             {useCustomLlm && (
@@ -465,24 +555,24 @@ const DailySchedulePage: React.FC = () => {
                 <Row gutter={16}>
                   <Col span={8}>
                     <Form.Item name={['llm', 'provider']} label="提供商">
-                      <Input placeholder="openai / qwen / deepseek / siliconflow" />
+                      <Input placeholder="openai / qwen / deepseek / siliconflow" disabled={!selectedCompanionId} />
                     </Form.Item>
                   </Col>
                   <Col span={8}>
                     <Form.Item name={['llm', 'model']} label="模型">
-                      <Input placeholder="gpt-4o-mini" />
+                      <Input placeholder="gpt-4o-mini" disabled={!selectedCompanionId} />
                     </Form.Item>
                   </Col>
                   <Col span={8}>
                     <Form.Item name={['llm', 'api_base']} label="API 地址">
-                      <Input placeholder="https://api.openai.com/v1" />
+                      <Input placeholder="https://api.openai.com/v1" disabled={!selectedCompanionId} />
                     </Form.Item>
                   </Col>
                 </Row>
                 <Row gutter={16}>
                   <Col span={8}>
                     <Form.Item name={['llm', 'api_key']} label="API Key">
-                      <Input.Password placeholder="sk-..." />
+                      <Input.Password placeholder="sk-..." disabled={!selectedCompanionId} />
                     </Form.Item>
                   </Col>
                   <Col span={8}>
@@ -493,6 +583,7 @@ const DailySchedulePage: React.FC = () => {
                         step={0.1}
                         style={{ width: '100%' }}
                         placeholder="0.9"
+                        disabled={!selectedCompanionId}
                       />
                     </Form.Item>
                   </Col>
@@ -504,6 +595,7 @@ const DailySchedulePage: React.FC = () => {
                         step={100}
                         style={{ width: '100%' }}
                         placeholder="2000"
+                        disabled={!selectedCompanionId}
                       />
                     </Form.Item>
                   </Col>
@@ -516,7 +608,7 @@ const DailySchedulePage: React.FC = () => {
                 type="success"
                 showIcon
                 message="当前使用全局 LLM 配置"
-                description="作息生成会复用全局 llm 节的 provider / model / api_key 等设置。如需使用更便宜的模型生成作息，可开启独立配置。"
+                description="如果需要给某个伴侣单独使用更便宜或不同风格的模型，可以打开独立配置。"
               />
             )}
           </Card>

@@ -7,6 +7,7 @@ import time
 
 from . import proactive as proactive_api
 from .bot_provider import get_bot, reset_bot  # noqa: F401 — 保持向后兼容
+from .dashboard import record_latency, record_message_count
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -28,10 +29,13 @@ def _detect_audio_mime(audio_data: bytes) -> str:
 async def chat(request: ChatRequest):
     """普通聊天接口"""
     try:
+        _t0 = time.perf_counter()
         bot = get_bot()
         session_id = request.session_id or request.user_id
         proactive_api.record_user_activity("web", request.user_id, session_id, request.message)
         response = await bot.chat(request.message, request.user_id, session_id=session_id)
+        record_latency((time.perf_counter() - _t0) * 1000, stage="llm")
+        record_message_count()
         proactive_api.record_assistant_activity("web", request.user_id, session_id, response)
 
         if bot.pop_last_mode_command(request.user_id, session_id) or await bot.is_roleplay_mode(request.user_id):
@@ -159,6 +163,8 @@ async def chat_stream(request: ChatRequest):
                 yield f"data: {json.dumps({'content': chunk_text})}\n\n"
 
             yield meta_event("llm_stream_done", {"response_chars": len(full_response)})
+            record_latency((time.perf_counter() - request_start) * 1000, stage="llm")
+            record_message_count()
             proactive_api.record_assistant_activity("web", request.user_id, session_id, full_response)
 
             if bot.pop_last_mode_command(request.user_id, session_id) or await bot.is_roleplay_mode(request.user_id):

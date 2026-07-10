@@ -16,6 +16,7 @@ CONFIG_PATH = config.config_path
 
 class ConfigRequest(BaseModel):
     llm: Optional[Dict[str, Any]] = Field(None, description="LLM配置")
+    llm_templates: Optional[list[Dict[str, Any]]] = Field(None, description="LLM模板列表")
     adapters: Optional[Dict[str, Any]] = Field(None, description="适配器配置")
     system_prompt: Optional[str] = Field(None, description="系统提示词")
     system_rules: Optional[str] = Field(None, description="功能协议")
@@ -32,6 +33,10 @@ class ConfigRequest(BaseModel):
     agent_delegate: Optional[Dict[str, Any]] = Field(None, description="Agent委派配置")
     proactive_chat: Optional[Dict[str, Any]] = Field(None, description="主动消息配置")
 
+
+class LLMTestRequest(BaseModel):
+    llm: Optional[Dict[str, Any]] = Field(None, description="待测试的LLM配置")
+
 @router.get("/config", dependencies=[Depends(require_personal_auth)])
 async def get_config():
     """获取系统配置"""
@@ -44,23 +49,27 @@ async def get_config():
 async def update_config(config_data: ConfigRequest):
     """更新系统配置"""
     try:
-        # 读取现有配置
         existing_config = config.as_dict(include_prompts=False)
-        
         # 只更新提供的字段
         update_data = config_data.dict(exclude_unset=True)
         logger.info(f"Received config update request with fields: {list(update_data.keys())}")
-        
+
         for key, value in update_data.items():
             if value is not None:
                 if key in {"system_prompt", "system_rules", "roleplay_prompt"}:
                     config.update_config(key, value)
+                    continue
+
+                if key == "adapters" and isinstance(value, dict):
+                    value = sanitize_adapters_config(value)
+
+                if key == "daily_schedule_generation" and isinstance(value, dict):
+                    merged_daily_cfg = dict(existing_config.get(key) or {})
+                    config._deep_update(merged_daily_cfg, value)
+                    existing_config[key] = merged_daily_cfg
                 else:
-                    if key == "adapters":
-                        value = sanitize_adapters_config(value)
                     existing_config[key] = value
-        
-        # 保存配置
+
         with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
             yaml.dump(existing_config, f, default_flow_style=False, allow_unicode=True)
 
@@ -77,13 +86,27 @@ async def update_config(config_data: ConfigRequest):
         logger.error(f"Failed to save config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"保存配置失败: {str(e)}")
 
-@router.post("/test-llm")
-async def test_llm():
+@router.post("/test-llm", dependencies=[Depends(require_personal_auth)])
+async def test_llm(test_data: Optional[LLMTestRequest] = None):
     """测试LLM连接"""
     try:
-        from ..core.bot import Bot
-        bot = Bot()
-        success = await bot.test_connection()
+        llm_config = (test_data.llm or {}) if test_data else {}
+
+        if llm_config:
+            from ..providers import get_provider
+
+            provider_name = str(llm_config.get("provider") or "").strip()
+            if not provider_name:
+                raise ValueError("请先选择 LLM 提供商")
+
+            provider = get_provider(provider_name, llm_config=llm_config)
+            success = await provider.test_connection()
+        else:
+            from ..core.bot import Bot
+
+            bot = Bot()
+            success = await bot.test_connection()
+
         return {"success": success}
     except Exception as e:
         return {"success": False, "error": str(e)}
