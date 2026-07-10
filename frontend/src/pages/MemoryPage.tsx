@@ -116,7 +116,7 @@ interface MemoryUserInfo {
   user_account_name?: string
 }
 
-const EMBEDDING_HISTORY_STORAGE_KEY = 'lfbot.memory.embedding.history.v1'
+const EMBEDDING_HISTORY_STORAGE_KEY = 'liveta.memory.embedding.history.v1'
 const EMBEDDING_HISTORY_FIELDS = [
   'embedding_model',
   'embedding_dimensions',

@@ -171,7 +171,7 @@ const MainLayout: React.FC = () => {
     <Layout style={{ minHeight: '100vh' }}>
       <Sider theme="dark" width={200}>
         <div className="logo">
-          <RobotOutlined /> LFBot
+          <RobotOutlined /> LiveTa
         </div>
         <Menu
           theme="dark"
@@ -192,7 +192,7 @@ const MainLayout: React.FC = () => {
           fontWeight: 'bold',
           boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
         }}>
-          <span>LFBot 管理界面</span>
+          <span>LiveTa 管理界面</span>
           <Space>
             <Dropdown menu={{ items: userDropdownItems }} placement="bottomRight">
               <Button type="text" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

@@ -94,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     authEnabled,
     isAuthenticated: !authEnabled || Boolean(token && user),
-    isAdmin: true,
+    isAdmin: user?.is_admin === 1 || user?.is_admin === true,
     isLoading,
     login: verify,
     verify,

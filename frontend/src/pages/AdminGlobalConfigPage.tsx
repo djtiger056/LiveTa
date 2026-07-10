@@ -4,7 +4,7 @@ import {
   InputNumber, Select, Spin, Alert, Divider, Row, Col, Tag, Space,
 } from 'antd';
 import { SaveOutlined, ReloadOutlined, GlobalOutlined } from '@ant-design/icons';
-import axios from 'axios';
+import { systemConfigProxy } from '@/services/configProxy';
 
 const { Option } = Select;
 
@@ -21,8 +21,7 @@ const AdminGlobalConfigPage: React.FC = () => {
   const loadConfig = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('/api/config');
-      const cfg = response.data;
+      const cfg = await systemConfigProxy.getConfig();
       setRawConfig(cfg);
       // 直接用嵌套结构填充表单
       form.setFieldsValue(cfg);
@@ -64,7 +63,7 @@ const AdminGlobalConfigPage: React.FC = () => {
         payload.adapters = deepMerge(rawConfig?.adapters ?? {}, formValues.adapters);
       }
 
-      await axios.post('/api/config', payload);
+      await systemConfigProxy.updateConfig(payload);
       message.success('全局配置保存成功');
       loadConfig();
     } catch (error: any) {

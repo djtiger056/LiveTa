@@ -38,7 +38,7 @@ const LoginPage: React.FC = () => {
       <Card style={{ width: 420, borderRadius: 8 }} styles={{ body: { padding: 32 } }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <RobotOutlined style={{ fontSize: 42, color: '#1677ff', marginBottom: 12 }} />
-          <Title level={3} style={{ margin: 0 }}>LFBot 个人控制台</Title>
+          <Title level={3} style={{ margin: 0 }}>LiveTa 个人控制台</Title>
           <Text type="secondary">请输入配置文件中的管理凭据</Text>
         </div>
         <Form layout="vertical" size="large" onFinish={handleVerify} autoComplete="off">

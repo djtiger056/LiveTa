@@ -840,13 +840,13 @@ const TTSConfigPage: React.FC = () => {
                   <Form.Item
                     name={['qwen', 'preferred_name']}
                     label="音色名称（preferred_name）"
-                    extra="用于创建音色的名称标识（例如：lfbot）"
+                    extra="用于创建音色的名称标识（例如：LiveTa）"
                     rules={[
                       { required: true, message: '请输入音色名称' },
                       { pattern: /^[0-9A-Za-z_]{1,16}$/, message: '仅允许数字/字母/下划线，且不超过16字符' },
                     ]}
                   >
-                    <Input placeholder="lfbot" />
+                    <Input placeholder="LiveTa" />
                   </Form.Item>
                 </Col>
               </Row>
