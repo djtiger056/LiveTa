@@ -1,133 +1,192 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react'
 import {
-  Card, Form, Input, Button, message, Tabs, Switch,
-  InputNumber, Select, Spin, Alert, Divider, Row, Col, Tag, Space, Result,
-} from 'antd';
-import { SaveOutlined, ReloadOutlined, GlobalOutlined } from '@ant-design/icons';
-import { systemConfigProxy } from '@/services/configProxy';
-import { deepMerge } from '@/utils/config';
+  Alert,
+  Button,
+  Card,
+  Col,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Menu,
+  Row,
+  Select,
+  Space,
+  Spin,
+  Switch,
+  Tag,
+  message,
+  Result,
+} from 'antd'
+import {
+  ApiOutlined,
+  AudioOutlined,
+  CustomerServiceOutlined,
+  EyeOutlined,
+  GlobalOutlined,
+  PictureOutlined,
+  ReloadOutlined,
+  RobotOutlined,
+  SaveOutlined,
+  VideoCameraOutlined,
+} from '@ant-design/icons'
+import { systemConfigProxy } from '@/services/configProxy'
+import { deepMerge } from '@/utils/config'
 
-const { Option } = Select;
+const { Option } = Select
+
+const sectionItems = [
+  { key: 'llm', label: 'LLM', icon: <RobotOutlined /> },
+  { key: 'adapters', label: '适配器', icon: <ApiOutlined /> },
+  { key: 'tts', label: 'TTS', icon: <AudioOutlined /> },
+  { key: 'asr', label: 'ASR', icon: <CustomerServiceOutlined /> },
+  { key: 'image', label: '图像生成', icon: <PictureOutlined /> },
+  { key: 'video', label: '视频生成', icon: <VideoCameraOutlined /> },
+  { key: 'vision', label: '视觉识别', icon: <EyeOutlined /> },
+]
+
+const scrollToSection = (key: string) => {
+  const el = document.getElementById(`global-${key}`)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+const SectionCard: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({
+  id,
+  title,
+  children,
+}) => (
+  <div id={id} style={{ scrollMarginTop: 24, marginBottom: 24 }}>
+    <Card title={title} styles={{ header: { fontWeight: 600 } }}>
+      {children}
+    </Card>
+  </div>
+)
 
 /**
  * 管理员全局配置页面
  * 配置系统默认值，用户未自定义时作为兜底。
  */
 const AdminGlobalConfigPage: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm();
-  const [rawConfig, setRawConfig] = useState<any>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  Form.useWatch([], form);
-  const isDirty = form.isFieldsTouched();
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [form] = Form.useForm()
+  const [rawConfig, setRawConfig] = useState<any>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [activeSection, setActiveSection] = useState('llm')
+  Form.useWatch([], form)
+  const isDirty = form.isFieldsTouched()
 
   const loadConfig = async () => {
-    setLoading(true);
-    setLoadError(null);
+    setLoading(true)
+    setLoadError(null)
     try {
-      const cfg = await systemConfigProxy.getConfig();
-      setRawConfig(cfg);
-      // 直接用嵌套结构填充表单
-      form.setFieldsValue(cfg);
+      const cfg = await systemConfigProxy.getConfig()
+      setRawConfig(cfg)
+      form.setFieldsValue(cfg)
     } catch (error: any) {
       const detail = error.response?.data?.detail || error.message || '加载配置失败'
       setLoadError(detail)
       message.error('加载配置失败: ' + detail)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    loadConfig();
-  }, []);
+    loadConfig()
+  }, [])
 
   const handleSave = async () => {
-    setSaving(true);
+    setSaving(true)
     try {
-      const formValues = await form.validateFields();
-      const payload = deepMerge(rawConfig ?? {}, formValues);
-      await systemConfigProxy.updateConfig(payload);
-      message.success('全局配置保存成功');
-      loadConfig();
+      const formValues = await form.validateFields()
+      const payload = deepMerge(rawConfig ?? {}, formValues)
+      await systemConfigProxy.updateConfig(payload)
+      message.success('全局配置保存成功')
+      loadConfig()
     } catch (error: any) {
       if (error?.errorFields) {
-        message.error('请检查表单填写是否正确');
+        message.error('请检查表单填写是否正确')
       } else {
-        message.error('保存失败: ' + (error.response?.data?.detail || error.message));
+        message.error('保存失败: ' + (error.response?.data?.detail || error.message))
       }
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
-
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
-        <Spin size="large" />
-        <div style={{ marginTop: 12 }}>加载配置中...</div>
-      </div>
-    );
   }
 
   return (
-    <div style={{ padding: '24px' }}>
-      <Card
-        title={
-          <span>
-            <GlobalOutlined style={{ marginRight: 8 }} />
-            全局默认配置
-          </span>
-        }
-        extra={
-          <Space>
-            <Button icon={<ReloadOutlined />} onClick={loadConfig}>刷新</Button>
-            <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
-              保存全局配置
-            </Button>
-          </Space>
-        }
-      >
-        {isDirty && (
+    <div style={{ padding: 24 }}>
+      <Spin spinning={loading}>
+        <Card
+          title={
+            <span>
+              <GlobalOutlined style={{ marginRight: 8 }} />
+              全局默认配置
+            </span>
+          }
+          extra={
+            <Space>
+              <Button icon={<ReloadOutlined />} onClick={loadConfig}>刷新</Button>
+              <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
+                保存全局配置
+              </Button>
+            </Space>
+          }
+        >
+          {isDirty && (
+            <Alert
+              message="您有未保存的更改"
+              description="保存后修改才会生效。"
+              type="warning"
+              showIcon
+              style={{ marginBottom: 24 }}
+            />
+          )}
           <Alert
-            message="您有未保存的更改"
-            description="保存后修改才会生效。"
-            type="warning"
+            message="全局配置说明"
+            description="此处配置系统默认值。用户未自定义某项时将使用这里的值；用户自定义的配置优先级更高。"
+            type="info"
             showIcon
             style={{ marginBottom: 24 }}
           />
-        )}
-        <Alert
-          message="全局配置说明"
-          description="此处配置系统默认值。用户未自定义某项时将使用这里的值；用户自定义的配置优先级更高。"
-          type="info"
-          showIcon
-          style={{ marginBottom: 24 }}
-        />
 
-        {loadError ? (
-          <Result
-            status="error"
-            title="配置加载失败"
-            subTitle={loadError}
-            extra={
-              <Button type="primary" icon={<ReloadOutlined />} onClick={loadConfig}>
-                重试
-              </Button>
-            }
-          />
-        ) : (
-          <Form form={form} layout="vertical">
-          <Tabs
-            defaultActiveKey="llm"
-            items={[
-              // ── LLM ──────────────────────────────────────────────
-              {
-                key: 'llm',
-                label: 'LLM 配置',
-                children: (
-                  <>
+          {loadError ? (
+            <Result
+              status="error"
+              title="配置加载失败"
+              subTitle={loadError}
+              extra={
+                <Button type="primary" icon={<ReloadOutlined />} onClick={loadConfig}>
+                  重试
+                </Button>
+              }
+            />
+          ) : (
+            <Row gutter={[24, 24]}>
+              <Col xs={24} lg={5}>
+                <div style={{ position: 'sticky', top: 24 }}>
+                  <Menu
+                    mode="vertical"
+                    selectedKeys={[activeSection]}
+                    items={sectionItems.map((item) => ({
+                      key: item.key,
+                      icon: item.icon,
+                      label: item.label,
+                    }))}
+                    onClick={({ key }) => {
+                      setActiveSection(key)
+                      scrollToSection(key)
+                    }}
+                    style={{ borderRadius: 8 }}
+                  />
+                </div>
+              </Col>
+              <Col xs={24} lg={19}>
+                <Form form={form} layout="vertical">
+                  <SectionCard id="global-llm" title="LLM 配置">
                     <Form.Item name={['llm', 'provider']} label="LLM 提供商">
                       <Select placeholder="选择 LLM 提供商">
                         <Option value="openai">OpenAI</Option>
@@ -148,28 +207,20 @@ const AdminGlobalConfigPage: React.FC = () => {
                       <Input placeholder="gpt-4o-mini" />
                     </Form.Item>
                     <Row gutter={16}>
-                      <Col span={12}>
+                      <Col xs={24} md={12}>
                         <Form.Item name={['llm', 'temperature']} label="Temperature">
                           <InputNumber min={0} max={2} step={0.1} style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} md={12}>
                         <Form.Item name={['llm', 'max_tokens']} label="Max Tokens">
                           <InputNumber min={1} max={128000} style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
                     </Row>
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── 系统提示词 ────────────────────────────────────────
-              // ── 适配器 ────────────────────────────────────────────
-              {
-                key: 'adapters',
-                label: '适配器',
-                children: (
-                  <>
+                  <SectionCard id="global-adapters" title="适配器">
                     <Alert
                       message="适配器决定机器人通过哪些渠道收发消息，修改后需重启后端服务才能生效。"
                       type="info"
@@ -177,7 +228,6 @@ const AdminGlobalConfigPage: React.FC = () => {
                       style={{ marginBottom: 20 }}
                     />
 
-                    {/* 控制台 */}
                     <Card
                       size="small"
                       style={{ marginBottom: 16, borderRadius: 8 }}
@@ -193,7 +243,6 @@ const AdminGlobalConfigPage: React.FC = () => {
                       </span>
                     </Card>
 
-                    {/* QQ */}
                     <Card
                       size="small"
                       style={{ marginBottom: 16, borderRadius: 8 }}
@@ -209,7 +258,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                       }>
                         {({ getFieldValue }) => getFieldValue(['adapters', 'qq', 'enabled']) ? (
                           <>
-                            <Divider  plain style={{ marginTop: 8 }}>连接配置</Divider>
+                            <Divider plain style={{ marginTop: 8 }}>连接配置</Divider>
                             <Row gutter={16}>
                               <Col span={16}>
                                 <Form.Item name={['adapters', 'qq', 'ws_host']} label="WebSocket 地址">
@@ -234,7 +283,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                               <Switch checkedChildren="需要" unCheckedChildren="不需要" />
                             </Form.Item>
 
-                            <Divider  plain>分段发送</Divider>
+                            <Divider plain>分段发送</Divider>
                             <Form.Item
                               name={['adapters', 'qq', 'segment_config', 'enabled']}
                               label="启用分段发送"
@@ -285,7 +334,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                               </Col>
                             </Row>
 
-                            <Divider  plain>消息防抖（合并）</Divider>
+                            <Divider plain>消息防抖（合并）</Divider>
                             <Form.Item
                               name={['adapters', 'qq', 'debounce', 'enabled']}
                               label="启用消息防抖"
@@ -321,7 +370,6 @@ const AdminGlobalConfigPage: React.FC = () => {
                       </Form.Item>
                     </Card>
 
-                    {/* Linyu */}
                     <Card
                       size="small"
                       style={{ marginBottom: 16, borderRadius: 8 }}
@@ -345,7 +393,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                               style={{ marginBottom: 16 }}
                             />
 
-                            <Divider  plain>服务器地址</Divider>
+                            <Divider plain>服务器地址</Divider>
                             <Row gutter={16}>
                               <Col span={14}>
                                 <Form.Item name={['adapters', 'linyu', 'http_host']} label="HTTP 地址">
@@ -371,7 +419,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                               </Col>
                             </Row>
 
-                            <Divider  plain>分段发送</Divider>
+                            <Divider plain>分段发送</Divider>
                             <Form.Item
                               name={['adapters', 'linyu', 'segment_config', 'enabled']}
                               label="启用分段发送"
@@ -421,7 +469,7 @@ const AdminGlobalConfigPage: React.FC = () => {
                               </Col>
                             </Row>
 
-                            <Divider  plain>消息防抖（合并）</Divider>
+                            <Divider plain>消息防抖（合并）</Divider>
                             <Form.Item
                               name={['adapters', 'linyu', 'debounce', 'enabled']}
                               label="启用消息防抖"
@@ -456,16 +504,9 @@ const AdminGlobalConfigPage: React.FC = () => {
                         )}
                       </Form.Item>
                     </Card>
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── TTS ───────────────────────────────────────────────
-              {
-                key: 'tts',
-                label: 'TTS',
-                children: (
-                  <>
+                  <SectionCard id="global-tts" title="TTS">
                     <Form.Item name={['tts', 'enabled']} label="启用 TTS" valuePropName="checked">
                       <Switch />
                     </Form.Item>
@@ -484,16 +525,9 @@ const AdminGlobalConfigPage: React.FC = () => {
                       showIcon
                       style={{ marginTop: 16 }}
                     />
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── ASR ───────────────────────────────────────────────
-              {
-                key: 'asr',
-                label: 'ASR',
-                children: (
-                  <>
+                  <SectionCard id="global-asr" title="ASR">
                     <Form.Item name={['asr', 'enabled']} label="启用语音识别" valuePropName="checked">
                       <Switch />
                     </Form.Item>
@@ -504,16 +538,9 @@ const AdminGlobalConfigPage: React.FC = () => {
                         <Option value="assemblyai">AssemblyAI</Option>
                       </Select>
                     </Form.Item>
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── 图像生成 ──────────────────────────────────────────
-              {
-                key: 'image',
-                label: '图像生成',
-                children: (
-                  <>
+                  <SectionCard id="global-image" title="图像生成">
                     <Form.Item name={['image_generation', 'enabled']} label="启用图像生成" valuePropName="checked">
                       <Switch />
                     </Form.Item>
@@ -525,16 +552,9 @@ const AdminGlobalConfigPage: React.FC = () => {
                         <Option value="openai">OpenAI DALL-E</Option>
                       </Select>
                     </Form.Item>
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── 视频生成 ──────────────────────────────────────────
-              {
-                key: 'video',
-                label: '视频生成',
-                children: (
-                  <>
+                  <SectionCard id="global-video" title="视频生成">
                     <Form.Item name={['video_generation', 'enabled']} label="启用视频生成" valuePropName="checked">
                       <Switch />
                     </Form.Item>
@@ -550,16 +570,9 @@ const AdminGlobalConfigPage: React.FC = () => {
                     <Form.Item name={['video_generation', 'trigger_keywords']} label="触发关键词">
                       <Select mode="tags" placeholder="输入关键词后回车" />
                     </Form.Item>
-                  </>
-                ),
-              },
+                  </SectionCard>
 
-              // ── 视觉识别 ──────────────────────────────────────────
-              {
-                key: 'vision',
-                label: '视觉识别',
-                children: (
-                  <>
+                  <SectionCard id="global-vision" title="视觉识别">
                     <Form.Item name={['vision', 'enabled']} label="启用视觉识别" valuePropName="checked">
                       <Switch />
                     </Form.Item>
@@ -570,16 +583,15 @@ const AdminGlobalConfigPage: React.FC = () => {
                         <Option value="modelscope">ModelScope</Option>
                       </Select>
                     </Form.Item>
-                  </>
-                ),
-              },
-            ]}
-          />
-        </Form>
-        )}
-      </Card>
+                  </SectionCard>
+                </Form>
+              </Col>
+            </Row>
+          )}
+        </Card>
+      </Spin>
     </div>
-  );
-};
+  )
+}
 
-export default AdminGlobalConfigPage;
+export default AdminGlobalConfigPage
