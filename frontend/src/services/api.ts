@@ -1044,20 +1044,20 @@ export const emoteApi = {
 }
 
 export const dailyScheduleApi = {
-  getStatus: async (): Promise<GeneratedScheduleStatus> => {
-    const response = await api.get('/daily-schedule/status')
+  getStatus: async (companionId?: string): Promise<GeneratedScheduleStatus> => {
+    const response = await api.get('/daily-schedule/status', { params: companionId ? { companion_id: companionId } : undefined })
     return response.data
   },
-  getToday: async (): Promise<GeneratedScheduleData> => {
-    const response = await api.get('/daily-schedule/today')
+  getToday: async (companionId?: string): Promise<GeneratedScheduleData> => {
+    const response = await api.get('/daily-schedule/today', { params: companionId ? { companion_id: companionId } : undefined })
     return response.data
   },
-  generate: async (force = false): Promise<{ success: boolean; message: string; slot_count: number; generated_at: string | null }> => {
-    const response = await api.post('/daily-schedule/generate', { force })
+  generate: async (force = false, companionId?: string): Promise<{ success: boolean; message: string; slot_count: number; generated_at: string | null }> => {
+    const response = await api.post('/daily-schedule/generate', { force, companion_id: companionId })
     return response.data
   },
-  getConfig: async (): Promise<DailyScheduleGenConfig> => {
-    const response = await api.get('/config')
+  getConfig: async (companionId?: string): Promise<DailyScheduleGenConfig> => {
+    const response = await api.get('/config', { params: companionId ? { companion_id: companionId } : undefined })
     const raw = response.data?.daily_schedule_generation || {}
     return {
       enabled: raw.enabled ?? true,
@@ -1070,9 +1070,9 @@ export const dailyScheduleApi = {
       llm: raw.llm ?? null,
     }
   },
-  saveConfig: async (cfg: DailyScheduleGenConfig): Promise<void> => {
+  saveConfig: async (cfg: DailyScheduleGenConfig, companionId?: string): Promise<void> => {
     // 通过全局 config 接口保存 daily_schedule_generation 节
-    await api.post('/config', { daily_schedule_generation: cfg })
+    await api.post('/config', { daily_schedule_generation: cfg, ...(companionId ? { companion_id: companionId } : {}) })
   },
 }
 

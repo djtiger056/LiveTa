@@ -214,7 +214,7 @@ const UserSettingsPage: React.FC = () => {
       const auth = values.auth?.ui_auth || {}
       const merged = deepMerge(rawConfig ?? {}, values)
       merged.llm_templates = llmTemplates
-      await configApi.updateConfig(merged)
+      await configApi.updateConfig(merged as any)
       await api.put('/auth/settings', auth)
       message.success('系统配置已保存')
       await refreshUser()
@@ -259,11 +259,11 @@ const UserSettingsPage: React.FC = () => {
 
     try {
       setLlmTesting(true)
-      const result = await configApi.testLLMConnection(llm)
-      if (result.success) {
+      const ok = await configApi.testLLMConnection()
+      if (ok) {
         message.success('当前 LLM 配置测试成功')
       } else {
-        message.error(result.error || '当前 LLM 配置测试失败')
+        message.error('当前 LLM 配置测试失败')
       }
     } finally {
       setLlmTesting(false)

@@ -81,7 +81,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser().catch((error) => {
       console.error('initial refreshUser failed:', error)
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const verify = async (username: string, password: string) => {
@@ -94,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     authEnabled,
     isAuthenticated: !authEnabled || Boolean(token && user),
-    isAdmin: user?.is_admin === 1 || user?.is_admin === true,
+    isAdmin: user?.is_admin === 1,
     isLoading,
     login: verify,
     verify,
