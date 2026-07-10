@@ -24,6 +24,7 @@ import {
   SaveOutlined,
 } from '@ant-design/icons'
 import api, { configApi } from '@/services/api'
+import { deepMerge } from '@/utils/config'
 import { useAuth } from '../contexts/AuthContext'
 
 const { Text } = Typography
@@ -163,8 +164,10 @@ const UserSettingsPage: React.FC = () => {
   const [llmTemplates, setLlmTemplates] = useState<LLMTemplate[]>([])
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>()
   const [templateName, setTemplateName] = useState('')
+  const [rawConfig, setRawConfig] = useState<Record<string, any> | null>(null)
   const { refreshUser } = useAuth()
   const currentProvider = Form.useWatch(['llm', 'provider'], form)
+  const authEnabled = Form.useWatch(['auth', 'ui_auth', 'enabled'], form)
 
   const providerMeta = useMemo(
     () => llmProviderOptions.find((item) => item.value === currentProvider),
@@ -178,6 +181,7 @@ const UserSettingsPage: React.FC = () => {
         configApi.getConfig(),
         api.get('/auth/settings'),
       ])
+      setRawConfig(cfg as Record<string, any>)
       form.setFieldsValue({
         ...cfg,
         auth: { ui_auth: auth.data },
@@ -199,22 +203,21 @@ const UserSettingsPage: React.FC = () => {
   const save = async () => {
     setSaving(true)
     try {
-      const values = form.getFieldsValue()
+      const values = await form.validateFields()
       const auth = values.auth?.ui_auth || {}
-      await configApi.updateConfig({
-        llm: values.llm,
-        llm_templates: llmTemplates,
-        adapters: values.adapters,
-        daily_schedule_generation: values.daily_schedule_generation,
-        image_generation: values.image_generation,
-        video_generation: values.video_generation,
-      } as any)
+      const merged = deepMerge(rawConfig ?? {}, values)
+      merged.llm_templates = llmTemplates
+      await configApi.updateConfig(merged)
       await api.put('/auth/settings', auth)
       message.success('系统配置已保存')
       await refreshUser()
       await load()
     } catch (error: any) {
-      message.error(error.response?.data?.detail || '保存失败')
+      if (error?.errorFields) {
+        message.error('请检查表单填写是否正确')
+      } else {
+        message.error(error.response?.data?.detail || '保存失败')
+      }
     } finally {
       setSaving(false)
     }
@@ -360,12 +363,20 @@ const UserSettingsPage: React.FC = () => {
                       </Form.Item>
                       <Row gutter={16}>
                         <Col span={12}>
-                          <Form.Item name={['auth', 'ui_auth', 'username']} label="管理账号" rules={[{ required: true }]}>
+                          <Form.Item
+                            name={['auth', 'ui_auth', 'username']}
+                            label="管理账号"
+                            rules={[{ required: authEnabled, message: '请输入管理账号' }]}
+                          >
                             <Input autoComplete="username" />
                           </Form.Item>
                         </Col>
                         <Col span={12}>
-                          <Form.Item name={['auth', 'ui_auth', 'password']} label="管理密码" rules={[{ required: true }]}>
+                          <Form.Item
+                            name={['auth', 'ui_auth', 'password']}
+                            label="管理密码"
+                            rules={[{ required: authEnabled, message: '请输入管理密码' }]}
+                          >
                             <Input.Password autoComplete="current-password" />
                           </Form.Item>
                         </Col>

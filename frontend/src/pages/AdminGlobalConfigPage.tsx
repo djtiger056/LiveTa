@@ -5,6 +5,7 @@ import {
 } from 'antd';
 import { SaveOutlined, ReloadOutlined, GlobalOutlined } from '@ant-design/icons';
 import { systemConfigProxy } from '@/services/configProxy';
+import { deepMerge } from '@/utils/config';
 
 const { Option } = Select;
 
@@ -36,38 +37,20 @@ const AdminGlobalConfigPage: React.FC = () => {
     loadConfig();
   }, []);
 
-  const deepMerge = (target: any, source: any): any => {
-    const result = { ...(target ?? {}) };
-    for (const key of Object.keys(source ?? {})) {
-      if (source[key] !== null && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-        result[key] = deepMerge(target?.[key] ?? {}, source[key]);
-      } else if (source[key] !== undefined) {
-        result[key] = source[key];
-      }
-    }
-    return result;
-  };
-
   const handleSave = async () => {
     setSaving(true);
     try {
-      const formValues = form.getFieldsValue();
-
-      // 构建提交对象：只提交页面涉及的顶层字段
-      const payload: any = {};
-
-      if (formValues.llm) {
-        payload.llm = deepMerge(rawConfig?.llm ?? {}, formValues.llm);
-      }
-      if (formValues.adapters) {
-        payload.adapters = deepMerge(rawConfig?.adapters ?? {}, formValues.adapters);
-      }
-
+      const formValues = await form.validateFields();
+      const payload = deepMerge(rawConfig ?? {}, formValues);
       await systemConfigProxy.updateConfig(payload);
       message.success('全局配置保存成功');
       loadConfig();
     } catch (error: any) {
-      message.error('保存失败: ' + (error.response?.data?.detail || error.message));
+      if (error?.errorFields) {
+        message.error('请检查表单填写是否正确');
+      } else {
+        message.error('保存失败: ' + (error.response?.data?.detail || error.message));
+      }
     } finally {
       setSaving(false);
     }
