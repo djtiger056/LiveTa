@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/screenshots/logo.jpg" alt="LiveTa Logo" width="120">
+  <img src="https://github.com/djtiger056/LiveTa/raw/main/docs/assets/screenshots/logo.jpg?v=2" alt="LiveTa Logo" width="120">
 </p>
 
 # Ta - AI 伴侣聊天系统
@@ -129,25 +129,25 @@ LiveTa 采用深色毛玻璃风格的管理控制台，提供登录、多用户�
 ### 登录页
 
 <p align="center">
-  <img src="docs/assets/screenshots/login.jpg" alt="登录页" width="100%">
+  <img src="https://github.com/djtiger056/LiveTa/raw/main/docs/assets/screenshots/login.jpg?v=2" alt="登录页" width="100%">
 </p>
 
 ### 账号管理
 
 <p align="center">
-  <img src="docs/assets/screenshots/accounts.jpg" alt="账号管理" width="100%">
+  <img src="https://github.com/djtiger056/LiveTa/raw/main/docs/assets/screenshots/accounts.jpg?v=2" alt="账号管理" width="100%">
 </p>
 
 ### 图像生成配置
 
 <p align="center">
-  <img src="docs/assets/screenshots/image-gen.jpg" alt="图像生成配置" width="100%">
+  <img src="https://github.com/djtiger056/LiveTa/raw/main/docs/assets/screenshots/image-gen.jpg?v=2" alt="图像生成配置" width="100%">
 </p>
 
 ### 提示词增强
 
 <p align="center">
-  <img src="docs/assets/screenshots/prompt-enhancer.jpg" alt="提示词增强" width="100%">
+  <img src="https://github.com/djtiger056/LiveTa/raw/main/docs/assets/screenshots/prompt-enhancer.jpg?v=2" alt="提示词增强" width="100%">
 </p>
 
 ## 项目架构
