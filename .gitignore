@@ -87,6 +87,7 @@ nul
 linyu_move/
 *.zip
 .ipynb_checkpoints
+.playwright-cli/
 
 # User data (keep .gitkeep)
 user_data/*

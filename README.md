@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/screenshots/logo.png" alt="LiveTa Logo" width="120">
+</p>
+
 # Ta - AI 伴侣聊天系统
 
 一个基于 FastAPI + React 的 AI 伴侣聊天系统，集成语音通话、视频生成、图像生成、视觉识别、情绪引擎、三层记忆架构、多用户管理等功能，提供完整的虚拟伴侣体验。支持多平台部署（林语 IM、QQ、控制台、Web），可扩展的插件架构。
@@ -117,6 +121,34 @@
 | 视觉识别 | ModelScope（Qwen3-VL-30B） |
 | 嵌入模型 | 阿里云 text-embedding-v4 |
 | 外部记忆 | Memobase |
+
+## 界面展示
+
+LiveTa 采用深色毛玻璃风格的管理控制台，提供登录、多用户管理、功能配置等一体化界面。
+
+### 登录页
+
+<p align="center">
+  <img src="docs/assets/screenshots/login.png" alt="登录页" width="100%">
+</p>
+
+### 账号管理
+
+<p align="center">
+  <img src="docs/assets/screenshots/accounts.png" alt="账号管理" width="100%">
+</p>
+
+### 图像生成配置
+
+<p align="center">
+  <img src="docs/assets/screenshots/image-gen.png" alt="图像生成配置" width="100%">
+</p>
+
+### 提示词增强
+
+<p align="center">
+  <img src="docs/assets/screenshots/prompt-enhancer.png" alt="提示词增强" width="100%">
+</p>
 
 ## 项目架构
 

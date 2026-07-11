@@ -199,6 +199,7 @@ const UserSettingsPage: React.FC = () => {
   const [rawConfig, setRawConfig] = useState<Record<string, any> | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState('auth')
+  const [showInfoTip, setShowInfoTip] = useState(true)
   const { refreshUser } = useAuth()
   const currentProvider = Form.useWatch(['llm', 'provider'], form)
   const authEnabled = Form.useWatch(['auth', 'ui_auth', 'enabled'], form)
@@ -249,6 +250,8 @@ const UserSettingsPage: React.FC = () => {
       await configApi.updateConfig(merged as any)
       await api.put('/auth/settings', auth)
       message.success('系统配置已保存')
+      form.resetFields()
+      setShowInfoTip(false)
       await refreshUser()
       await load()
     } catch (error: any) {
@@ -404,13 +407,15 @@ const UserSettingsPage: React.FC = () => {
               />
             </motion.div>
           )}
-          <Alert
-            message="当前页面使用 data/personal/config.yaml 作为唯一配置来源。修改适配器连接参数后，部分后台连接可能需要重启服务。"
-            description="LLM 模板会跟随当前配置一起保存，方便快速切换不同提供商、模型和密钥组合。"
-            type="info"
-            showIcon
-            style={{ marginBottom: 20 }}
-          />
+          {showInfoTip && (
+            <Alert
+              message="当前页面使用 data/personal/config.yaml 作为唯一配置来源。修改适配器连接参数后，部分后台连接可能需要重启服务。"
+              description="LLM 模板会跟随当前配置一起保存，方便快速切换不同提供商、模型和密钥组合。"
+              type="info"
+              showIcon
+              style={{ marginBottom: 20 }}
+            />
+          )}
 
           {loadError ? (
             <Result

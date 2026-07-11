@@ -105,6 +105,7 @@ const AdminGlobalConfigPage: React.FC = () => {
       const payload = deepMerge(rawConfig ?? {}, formValues)
       await systemConfigProxy.updateConfig(payload)
       message.success('全局配置保存成功')
+      form.resetFields()
       loadConfig()
     } catch (error: any) {
       if (error?.errorFields) {

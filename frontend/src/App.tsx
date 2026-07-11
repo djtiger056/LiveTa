@@ -1,11 +1,10 @@
 import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
-import { Layout, Menu, Dropdown, Avatar, Button, Space } from 'antd'
+import { Layout, Menu, Dropdown, Button, Space } from 'antd'
 import {
   MessageOutlined,
   SettingOutlined,
   UserOutlined,
-  RobotOutlined,
   SoundOutlined,
   PictureOutlined,
   VideoCameraOutlined,
@@ -171,7 +170,8 @@ const MainLayout: React.FC = () => {
     <Layout style={{ minHeight: '100vh' }}>
       <Sider theme="dark" width={200} className="glass-sider">
         <div className="logo">
-          <RobotOutlined /> LiveTa
+          <img src="/liveta-logo.png" alt="LiveTa" className="logo-img" />
+          <span>LiveTa</span>
         </div>
         <Menu
           theme="dark"
@@ -195,11 +195,6 @@ const MainLayout: React.FC = () => {
           <Space>
             <Dropdown menu={{ items: userDropdownItems }} placement="bottomRight">
               <Button type="text" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Avatar 
-                  size="small" 
-                  icon={<UserOutlined />}
-                  src={user?.avatar}
-                />
                 <span>{user?.nickname || user?.username}</span>
               </Button>
             </Dropdown>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveTa 首次登录帮助</title>
+  <link rel="icon" href="/liveta-logo.png" type="image/png" />
+  <style>
+    :root {
+      --bg-primary: #0b0f1a;
+      --bg-elevated: #151b2b;
+      --bg-glass: rgba(21, 27, 43, 0.72);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #22d3ee;
+      --accent-purple: #a78bfa;
+      --border-glass: rgba(148, 163, 184, 0.1);
+      --border-glass-strong: rgba(148, 163, 184, 0.16);
+      --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-image {
+      position: fixed;
+      inset: -10%;
+      width: 120%;
+      height: 120%;
+      background: url('/liveta-logo.png') center center / 70% auto no-repeat;
+      filter: blur(80px) brightness(0.35) saturate(1.2);
+      opacity: 0.5;
+      z-index: 0;
+      animation: bgFloat 18s ease-in-out infinite alternate;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(34, 211, 238, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(167, 139, 250, 0.14) 0%, transparent 40%),
+        linear-gradient(135deg, rgba(11, 15, 26, 0.95) 0%, rgba(17, 24, 39, 0.98) 100%);
+      z-index: 1;
+    }
+
+    @keyframes bgFloat {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.05) translate(-1%, 1%); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    .card {
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass-strong);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: var(--shadow-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .logo {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 8px;
+    }
+
+    .header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    h2 {
+      font-size: 18px;
+      color: #fff;
+      margin: 28px 0 14px;
+      padding-left: 12px;
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    p {
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .code-block {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 14px 0;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 14px;
+      color: var(--accent-cyan);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .warning {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 20px 0;
+    }
+
+    .warning strong {
+      color: #fca5a5;
+    }
+
+    ol {
+      padding-left: 24px;
+      margin-bottom: 18px;
+    }
+
+    li {
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 24px;
+      padding: 10px 18px;
+      border: 1px solid var(--border-glass-strong);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .back-link:hover {
+      background: rgba(34, 211, 238, 0.1);
+      border-color: var(--accent-cyan);
+    }
+
+    @media (max-width: 600px) {
+      .card { padding: 28px 22px; }
+      .header h1 { font-size: 22px; }
+      .logo { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-image" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+
+  <main class="container">
+    <div class="card">
+      <div class="header">
+        <img src="/liveta-logo.png" alt="LiveTa" class="logo" />
+        <div>
+          <h1>LiveTa 首次登录帮助</h1>
+          <p>公网部署版 · 默认凭据与密码修改指南</p>
+        </div>
+      </div>
+
+      <h2>一、首次登录默认凭据</h2>
+      <p>
+        如果你是第一次打开 LiveTa 管理界面，或者刚刚完成部署/重置，请使用系统默认的管理员账号登录：
+      </p>
+      <div class="code-block">账号：admin
+密码：admin</div>
+      <p>
+        登录成功后，你将进入 LiveTa 的个人控制台，可以配置模型、账号、角色等各项功能。
+      </p>
+
+      <div class="warning">
+        <strong>安全提醒：</strong>如果此页面暴露在公网，请务必在首次登录后立即修改默认密码，避免使用
+        <code>admin/admin</code> 等弱口令。
+      </div>
+
+      <h2>二、如何修改默认密码</h2>
+      <p>
+        登录凭据保存在项目根目录的 <code>config.yaml</code> 文件中。你可以通过以下步骤修改：
+      </p>
+      <ol>
+        <li>
+          打开 LiveTa 项目根目录，找到并编辑 <code>config.yaml</code> 文件。
+        </li>
+        <li>
+          定位到 <code>auth</code> → <code>ui_auth</code> 节点，内容类似：
+          <div class="code-block">auth:
+  ui_auth:
+    enabled: true
+    username: admin
+    password: admin</div>
+        </li>
+        <li>
+          将 <code>username</code> 和 <code>password</code> 修改为你想要的新值。
+        </li>
+        <li>
+          保存文件，并重新启动后端服务，新密码即刻生效。
+        </li>
+      </ol>
+
+      <h2>三、忘记密码怎么办</h2>
+      <p>
+        如果你忘记了修改后的密码，可以通过服务器直接编辑 <code>config.yaml</code> 中的
+        <code>auth.ui_auth.password</code> 字段来重置。如果你无法访问服务器，请联系部署该服务的人员协助。
+      </p>
+
+      <h2>四、更多资源</h2>
+      <p>
+        有关 LiveTa 的完整配置与使用说明，请参考项目内的 <code>README.md</code> 与
+        <code>启动说明.md</code>。如果遇到问题，也欢迎通过项目反馈渠道联系维护者。
+      </p>
+
+      <a href="/" class="back-link">← 返回登录页面</a>
+    </div>
+  </main>
+</body>
+</html>
