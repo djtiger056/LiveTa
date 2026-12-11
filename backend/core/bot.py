@@ -2464,59 +2464,18 @@ class Bot:
         return await self.asr_manager.transcribe_audio(audio_data, filename)
 
     def get_vision_config(self) -> Dict[str, Any]:
-        """获取视觉识别配置"""
-        if not self.vision_manager:
-            return {}
-        config = self.vision_manager.config.dict()
-        print(f"[DEBUG] Bot实例ID: {id(self)}, get_vision_config返回: follow_up_timeout={config.get('follow_up_timeout', 'NOT FOUND')}")
-        return config
-    
+        """读取视觉识别设置，未初始化时使用已保存的配置。"""
+        vision_config = self.vision_manager.config if self.vision_manager else config.vision_config
+        return vision_config.model_dump()
+
     def update_vision_config(self, config_dict: Dict[str, Any]):
-        """更新视觉识别配置"""
-        if not self.vision_manager:
-            return
-        try:
-            # 获取当前配置
-            current_config = self.vision_manager.config.dict()
-            print(f"[DEBUG] 更新视觉识别配置 - 当前配置: {list(current_config.keys())}")
-            print(f"[DEBUG] 当前配置包含modelscope: {'modelscope' in current_config}")
-            if 'modelscope' in current_config:
-                print(f"[DEBUG] modelscope包含字段: {list(current_config['modelscope'].keys())}")
-            
-            print(f"[DEBUG] 收到的新配置: {list(config_dict.keys())}")
-            if 'modelscope' in config_dict:
-                print(f"[DEBUG] 新配置包含modelscope: {config_dict['modelscope']}")
-            if 'follow_up_timeout' in config_dict:
-                print(f"[DEBUG] 新配置follow_up_timeout值: {config_dict['follow_up_timeout']}")
-            
-            # 深度合并配置：用新配置更新当前配置，但保留新配置中未提供的字段
-            merged_config = self._deep_merge_config(current_config, config_dict)
-            print(f"[DEBUG] 合并后配置: {list(merged_config.keys())}")
-            if 'modelscope' in merged_config:
-                print(f"[DEBUG] 合并后modelscope包含字段: {list(merged_config['modelscope'].keys())}")
-            if 'follow_up_timeout' in merged_config:
-                print(f"[DEBUG] 合并后follow_up_timeout值: {merged_config['follow_up_timeout']}")
-                # 安全地检查api_key是否存在
-                if 'api_key' in merged_config['modelscope']:
-                    api_key = merged_config['modelscope']['api_key']
-                    if api_key:
-                        print(f"[DEBUG] modelscope api_key存在，长度: {len(api_key)}")
-                    else:
-                        print(f"[WARNING] modelscope api_key为空!")
-                else:
-                    print(f"[ERROR] modelscope缺少api_key字段!")
-            
-            # 更新内存中的配置
-            new_config = VisionRecognitionConfig(**merged_config)
-            self.vision_manager.update_config(new_config)
-            
-            # 持久化配置到文件
-            config.update_config('vision', merged_config)
-            print(f"视觉识别配置已更新并保存")
-        except Exception as e:
-            print(f"更新视觉识别配置失败: {str(e)}")
-            raise e
-    
+        """保存配置并应用到视觉识别运行时。"""
+        merged_config = self._deep_merge_config(self.get_vision_config(), config_dict)
+        new_config = VisionRecognitionConfig.model_validate(merged_config)
+        new_manager = VisionRecognitionManager(new_config)
+        config.update_config('vision', new_config.model_dump())
+        self.vision_manager = new_manager
+
     def _deep_merge_config(self, current: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
         """深度合并配置字典
         

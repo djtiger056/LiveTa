@@ -1,7 +1,8 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Card,
+  Tabs, Card,
   Form,
   Input,
   Switch,
@@ -23,9 +24,8 @@ import { PictureOutlined, ExperimentOutlined, UploadOutlined, DeleteOutlined } f
 import { GlassPage, GlassCard } from '@/components/ui';
 import { imageGenApi } from '@/services/api';
 import { imageGenConfigProxy } from '@/services/configProxy';
-import { Link } from 'react-router-dom';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 interface ModelScopeConfig {
   api_key: string;
@@ -131,6 +131,8 @@ const parseJsonObject = (value?: string) => {
 
 const ImageGenPage: React.FC = () => {
   const [form] = Form.useForm();
+  const [configTab, setConfigTab] = useState('provider')
+  const [activeTab, setActiveTab] = useState('settings')
   const [loading, setLoading] = useState(false);
   const [testLoading, setTestLoading] = useState(false);
   const [generateLoading, setGenerateLoading] = useState(false);
@@ -446,7 +448,7 @@ const ImageGenPage: React.FC = () => {
             />
           </Form.Item>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'ratio']} label="图片比例">
                 <Select
                   options={[
@@ -463,7 +465,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'resolution']} label="分辨率">
                 <Select
                   options={[
@@ -474,7 +476,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'timeout']} label="超时（秒）">
                 <InputNumber min={30} max={600} style={{ width: '100%' }} />
               </Form.Item>
@@ -488,12 +490,12 @@ const ImageGenPage: React.FC = () => {
             <InputNumber min={0} max={1} step={0.1} style={{ width: '100%' }} />
           </Form.Item>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'n']} label="生成数量">
                 <InputNumber min={1} max={10} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'response_format']} label="响应格式">
                 <Select
                   options={[
@@ -503,7 +505,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['image_api', 'intelligent_ratio']} label="智能比例" valuePropName="checked">
                 <Switch />
               </Form.Item>
@@ -594,7 +596,7 @@ const ImageGenPage: React.FC = () => {
             />
           </Form.Item>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'ratio']} label="图片比例">
                 <Select
                   options={[
@@ -610,7 +612,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'resolution']} label="分辨率">
                 <Select
                   options={[
@@ -621,14 +623,14 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'timeout']} label="超时（秒）">
                 <InputNumber min={30} max={600} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'response_format']} label="响应格式">
                 <Select
                   options={[
@@ -638,7 +640,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'background']} label="背景">
                 <Select
                   allowClear
@@ -651,7 +653,7 @@ const ImageGenPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Form.Item name={['gpt_image_edits', 'moderation']} label="审核级别">
                 <Select
                   allowClear
@@ -708,7 +710,7 @@ const ImageGenPage: React.FC = () => {
           <Select options={klingModels.map((model) => ({ value: model, label: model }))} />
         </Form.Item>
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name={['kling_api', 'size']} label="尺寸">
               <Select
                 options={[
@@ -719,19 +721,19 @@ const ImageGenPage: React.FC = () => {
               />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name={['kling_api', 'timeout']} label="超时时间（秒）">
               <InputNumber min={30} max={600} style={{ width: '100%' }} />
             </Form.Item>
           </Col>
         </Row>
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name={['kling_api', 'poll_interval']} label="轮询间隔（秒）">
               <InputNumber min={0.5} max={30} step={0.5} style={{ width: '100%' }} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name={['kling_api', 'transport']} label="传输模式">
               <Select options={[{ value: 'web', label: 'web' }]} />
             </Form.Item>
@@ -748,48 +750,41 @@ const ImageGenPage: React.FC = () => {
   };
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title level={2}>
-          <PictureOutlined /> 图像生成配置
-        </Title>
+        <AdminPageHeader sticky title={<><span aria-hidden="true"><PictureOutlined /></span> 图像生成配置</>} actions={
+          <>
+            <Button icon={<ExperimentOutlined />} onClick={testConnection} loading={testLoading}>测试连接</Button>
+            <Button type="primary" onClick={form.submit} loading={loading}>保存配置</Button>
+          </>
+        } />
 
-        <Alert
-          message="多用户提示"
-          description={
-            <div>
-              此页面为<strong>全局</strong>图像生成配置；如需为不同用户设置不同的生图提供商/模型/密钥，请到 <Link to="/user-config">个人配置</Link> 页面配置。
-            </div>
-          }
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-        />
-
-        <Row gutter={[24, 24]}>
-          <Col span={16}>
-            <GlassCard title="基础配置" loading={loading}>
-              <Form form={form} layout="vertical" initialValues={config} onFinish={saveConfig}>
+        <Tabs className="admin-workspace" activeKey={activeTab} onChange={setActiveTab}>
+          <Tabs.TabPane tab="配置" key="settings" forceRender>
+            <GlassCard loading={loading} className="admin-form-panel">
+              <Form form={form} layout="vertical" initialValues={config} onFinish={saveConfig}
+                onFinishFailed={({ errorFields }) => {
+                  setActiveTab("settings")
+                  setConfigTab(errorFields[0]?.name[0] === 'trigger_keywords' ? 'messages' : 'provider')
+                }}
+              >
+                <Tabs activeKey={configTab} onChange={setConfigTab}>
+                  <Tabs.TabPane tab="服务配置" key="provider" className="admin-field-grid" forceRender>
               <Form.Item name="enabled" label="启用图像生成" valuePropName="checked">
                 <Switch />
               </Form.Item>
 
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item name="provider" label="主提供商">
-                    <Select options={providerOptions} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item name="enable_fallback" label="启用自动降级" valuePropName="checked">
-                    <Switch />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <Form.Item name="enable_fallback" label="启用自动降级" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+
+              <Form.Item name="provider" label="主提供商">
+                <Select options={providerOptions} />
+              </Form.Item>
 
               <Form.Item noStyle shouldUpdate>
                 {({ getFieldValue }) => (
@@ -805,8 +800,10 @@ const ImageGenPage: React.FC = () => {
 
               {renderProviderFields()}
 
-              <Divider>触发配置</Divider>
+              </Tabs.TabPane>
+                  <Tabs.TabPane tab="触发与消息" key="messages" className="admin-field-grid" forceRender>
               <Form.Item
+                className="admin-field-wide"
                 name="trigger_keywords"
                 label="触发关键词"
                 rules={[{ required: true, message: '请输入触发关键词' }]}
@@ -822,31 +819,28 @@ const ImageGenPage: React.FC = () => {
               <Form.Item name="success_message" label="成功消息">
                 <Input placeholder="生成成功时显示的消息" />
               </Form.Item>
-
-              <Form.Item>
-                <Space>
-                  <Button type="primary" htmlType="submit" loading={loading}>
-                    保存配置
-                  </Button>
-                  <Button icon={<ExperimentOutlined />} onClick={testConnection} loading={testLoading}>
-                    测试连接
-                  </Button>
-                </Space>
-              </Form.Item>
-            </Form>
+              </Tabs.TabPane>
+                </Tabs>
+              </Form>
           </GlassCard>
-        </Col>
-
-        <Col span={8}>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="生成测试" key="tools">
+            <div className="admin-test-grid">
+              <div className="admin-stacked-panels">
+                <Card title="测试功能">
+                  <Button type="primary" onClick={generateTestImage} loading={generateLoading}>
+                    生成测试图片
+                  </Button>
+                </Card>
           {(currentProvider === 'image_api' || currentProvider === 'gpt_image' || currentProvider === 'gpt_image_edits') && (
-            <Card title="AI 伴侣底图" style={{ marginBottom: '16px' }} loading={baseImageLoading}>
+            <Card title="AI 伴侣底图" loading={baseImageLoading}>
               <Space direction="vertical" style={{ width: '100%' }}>
                 {baseImage?.image_data ? (
                   <>
                     <Image
                       src={`data:${baseImage.mime_type || 'image/jpeg'};base64,${baseImage.image_data}`}
                       alt="底图"
-                      style={{ width: '100%', borderRadius: 8 }}
+                      className="admin-test-preview"
                     />
                     <Text type="secondary">
                       {baseImage.filename} ({((baseImage.file_size || 0) / 1024).toFixed(1)} KB)
@@ -884,7 +878,7 @@ const ImageGenPage: React.FC = () => {
                       showUploadList={false}
                       beforeUpload={handleBaseImageUpload}
                     >
-                      <Button icon={<UploadOutlined />} type="primary" block>
+                      <Button icon={<UploadOutlined />}>
                         上传底图
                       </Button>
                     </Upload>
@@ -895,29 +889,21 @@ const ImageGenPage: React.FC = () => {
             </Card>
           )}
 
-          <Card title="测试功能">
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Button type="primary" onClick={generateTestImage} loading={generateLoading} block>
-                生成测试图片
-              </Button>
-
-              {generateLoading && (
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Spin size="large" />
-                  <div style={{ marginTop: '10px' }}>正在生成图片，请稍候...</div>
+              </div>
+              <Card title="测试结果">
+                <div className="admin-test-result" aria-live="polite">
+                  {generateLoading && (
+                    <div className="admin-test-status"><Spin size="small" /> 正在生成图片，请稍候…</div>
+                  )}
+                  {testImage && <Image src={testImage} alt="测试图片" className="admin-test-preview" />}
+                  {!generateLoading && !testImage && <Text type="secondary">暂无测试结果</Text>}
                 </div>
-              )}
+              </Card>
 
-              {testImage && (
-                <div>
-                  <Text strong>测试结果：</Text>
-                  <Image src={testImage} alt="测试图片" style={{ width: '100%', marginTop: '10px' }} />
-                </div>
-              )}
-            </Space>
-          </Card>
-
-          <Card title="使用说明" style={{ marginTop: '16px' }}>
+            </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="使用说明" key="help">
+          <Card title="使用说明">
             <Alert
               message="使用方法"
               description={
@@ -936,8 +922,8 @@ const ImageGenPage: React.FC = () => {
               showIcon
             />
           </Card>
-        </Col>
-      </Row>
+          </Tabs.TabPane>
+        </Tabs>
     </motion.div>
   </GlassPage>
   );

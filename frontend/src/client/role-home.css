@@ -1,0 +1,116 @@
+.lt-night .lt-single-shell .lt-top {
+  position: relative;
+  z-index: 2;
+  gap: .75rem;
+  padding-inline: max(1rem, calc((100% - 68.5rem) / 2));
+}
+.lt-account-actions { display: flex; align-items: center; min-width: 0; gap: .4rem; }
+.lt-night .lt-account-actions :is(a, button) {
+  min-height: 2.75rem;
+  padding: .55rem .55rem;
+  color: var(--lt-muted);
+  border: 0;
+  border-radius: .65rem;
+  background: transparent;
+  font-size: .86rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lt-night .lt-account-actions a { overflow: hidden; text-overflow: ellipsis; align-content: center; }
+.lt-night .lt-account-actions :is(a, button):hover { background: var(--lt-soft); color: var(--lt-accent); }
+.lt-night .lt-account-error {
+  position: absolute;
+  inset: 100% max(.75rem, calc((100% - 68.5rem) / 2)) auto auto;
+  max-width: calc(100% - 1.5rem);
+  padding: .6rem .9rem;
+  border: 1px solid var(--lt-line);
+  border-radius: .7rem;
+  background: var(--lt-control);
+  box-shadow: var(--lt-glass-shadow);
+}
+
+/* Conversation rename/archive, shown in the role home "更多" drawer. */
+.lt-role-conversations { display: grid; gap: .65rem; scroll-margin-block: .8rem; }
+.lt-role-conversation-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.lt-night .lt-role-conversation-actions > :is(a, button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 0;
+  gap: .35rem;
+  padding: .35rem .2rem;
+  border: 1px solid var(--lt-line);
+  border-radius: .7rem;
+  color: var(--lt-ink);
+  background: var(--lt-control);
+  font-size: .85rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.lt-night .lt-role-conversation-actions > :is(a:hover, button:hover:not(:disabled), button[aria-expanded=true]) {
+  color: var(--lt-accent);
+  background: var(--lt-soft);
+}
+.lt-role-conversation-form {
+  padding: .75rem;
+  border: 1px solid var(--lt-line);
+  border-radius: .8rem;
+  background: var(--lt-control);
+}
+.lt-role-conversations p { font-size: .85rem; }
+
+/* Sleep ring, shown in the role home schedule drawer. */
+.lt-role-home-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(11rem, 100%);
+  aspect-ratio: 1;
+  margin-block: .65rem .3rem;
+  border-radius: 50%;
+  background: var(--lt-sleep-ring);
+}
+.lt-role-home-clock > div {
+  width: 75%;
+  height: 75%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 50%;
+  background: var(--lt-control);
+}
+.lt-role-home-clock strong { font-size: clamp(1.2rem, 2vw, 1.5rem); font-variant-numeric: tabular-nums; }
+.lt-role-home-clock span { font-size: .77rem; color: var(--lt-muted); }
+.lt-role-home-clock .lt-clock-mark {
+  position: absolute;
+  border-radius: .22rem;
+  padding-inline: .15rem;
+  color: var(--lt-muted);
+  background: var(--lt-surface-solid);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.lt-role-home-clock .lt-clock-endpoint {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid var(--lt-clock-track);
+  border-radius: 50%;
+  background: var(--lt-surface-solid);
+  color: var(--lt-accent);
+}
+.lt-clock-endpoint .anticon { color: inherit; }
+.lt-clock-mark-0 { top: 5%; left: 50%; translate: -50%; }
+.lt-clock-mark-6 { right: 5%; top: 50%; translate: 0 -50%; }
+.lt-clock-mark-12 { bottom: 5%; left: 50%; translate: -50%; }
+.lt-clock-mark-18 { left: 5%; top: 50%; translate: 0 -50%; }
+.lt-role-home-sleep-times { display: flex; justify-content: center; gap: 1.6rem; text-align: center; }
+.lt-role-home-sleep-times div { display: grid; }
+.lt-role-home-sleep-times span { color: var(--lt-muted); font-size: .77rem; }
+.lt-role-home-sleep-times strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.lt-role-home-sleep-state { text-align: center; }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Button,
+  Empty,
   Form,
   Input,
   Modal,
@@ -8,14 +9,14 @@ import {
   Space,
   Switch,
   Table,
+  Tabs,
   Tag,
   Tooltip,
   Typography,
   message,
 } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { GlassPage, GlassCard } from '@/components/ui'
-import { motion } from 'framer-motion'
+import './accounts-page.css'
 import { accountsApi, ExternalAccount, LinyuAIAccount } from '../services/api'
 
 const { Text } = Typography
@@ -57,7 +58,8 @@ const aiLabel = (account?: LinyuAIAccount): string => {
 const AccountsPage: React.FC = () => {
   const [accounts, setAccounts] = useState<ExternalAccount[]>([])
   const [aiAccounts, setAiAccounts] = useState<LinyuAIAccount[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('users')
   const [saving, setSaving] = useState(false)
   const [accountModalOpen, setAccountModalOpen] = useState(false)
   const [aiModalOpen, setAIModalOpen] = useState(false)
@@ -103,13 +105,14 @@ const AccountsPage: React.FC = () => {
       enabled: record.enabled,
     } : {
       platform: 'linyu',
+      account_name: '',
+      display_name: '',
       enabled: true,
     })
     setAccountModalOpen(true)
   }
 
-  const saveAccount = async () => {
-    const values = await accountForm.validateFields()
+  const saveAccount = async (values: AccountFormValues) => {
     setSaving(true)
     try {
       const payload = {
@@ -146,14 +149,17 @@ const AccountsPage: React.FC = () => {
       enabled: record.enabled,
       bound_account_ids: Array.isArray(record.bound_account_ids) ? record.bound_account_ids : [],
     } : {
+      companion_name: '',
+      linyu_account_name: '',
+      linyu_password: '',
+      qq_account_name: '',
       enabled: true,
       bound_account_ids: [],
     })
     setAIModalOpen(true)
   }
 
-  const saveAI = async () => {
-    const values = await aiForm.validateFields()
+  const saveAI = async (values: AIAccountFormValues) => {
     setSaving(true)
     try {
       const platformAccounts: CompanionPlatformAccountPayload[] = []
@@ -246,156 +252,188 @@ const AccountsPage: React.FC = () => {
   }
 
   return (
-    <GlassPage>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <GlassCard
-          title="用户账号"
-          extra={
-            <Space>
-              <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>刷新</Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => openAccountModal()}>
-                添加用户账号
-              </Button>
-            </Space>
-          }
-        >
-          <Table
-            rowKey="id"
-            loading={loading}
-            dataSource={accounts}
-            columns={[
-              { title: '平台', dataIndex: 'platform', width: 100, render: (v) => <Tag>{String(v).toUpperCase()}</Tag> },
-              { title: '账号名', dataIndex: 'account_name', render: (value, record) => value || record.display_name || '-' },
-              { title: '显示名', dataIndex: 'display_name', render: (value, record) => value || record.account_name || '-' },
-              {
-                title: '底层 ID',
-                dataIndex: 'remote_user_id',
-                render: (value) => value ? (
-                  <Tooltip title={value}>
-                    <Text type="secondary">{String(value).length > 18 ? `${String(value).slice(0, 8)}...${String(value).slice(-6)}` : value}</Text>
-                  </Tooltip>
-                ) : '-',
-              },
-              { title: '状态', dataIndex: 'enabled', width: 90, render: (v) => v ? <Tag color="green">启用</Tag> : <Tag>禁用</Tag> },
-              {
-                title: '操作',
-                width: 120,
-                render: (_, record) => (
-                  <Space>
-                    <Button icon={<EditOutlined />} onClick={() => openAccountModal(record)} />
-                    <Button danger icon={<DeleteOutlined />} onClick={() => deleteAccount(record)} />
-                  </Space>
-                ),
-              },
-            ]}
-            pagination={{ pageSize: 8 }}
-          />
-        </GlassCard>
-
-        <GlassCard
-          title="伴侣账号"
-          extra={
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => openAIModal()}>
+    <section className="accounts-workspace" aria-labelledby="accounts-heading">
+      <header className="accounts-toolbar">
+        <h1 id="accounts-heading">账号管理</h1>
+        <Space wrap>
+          <Button icon={<ReloadOutlined />} aria-label="刷新" onClick={load} loading={loading}>刷新</Button>
+          {activeTab === 'users' && (
+            <Button type="primary" icon={<PlusOutlined />} aria-label="添加用户账号" onClick={() => openAccountModal()}>
+              添加用户账号
+            </Button>
+          )}
+          {activeTab === 'companions' && (
+            <Button type="primary" icon={<PlusOutlined />} aria-label="添加伴侣账号" onClick={() => openAIModal()}>
               添加伴侣账号
             </Button>
-          }
-        >
-          <Table
-            rowKey="id"
-            loading={loading}
-            dataSource={aiAccounts}
-            columns={[
-              { title: '伴侣名称', dataIndex: 'companion_name', render: (value, record) => value || record.account_name || '-' },
-              {
-                title: '平台账号',
-                render: (_, record) => {
-                  const platforms = getPlatformAccounts(record)
-                  if (!platforms.length) return '-'
-                  return (
-                    <Space wrap>
-                      {platforms.map((item) => (
-                        <Tag key={`${record.id}-${item.platform}-${item.account_name}`}>
-                          {String(item.platform).toUpperCase()}: {item.account_name}
-                        </Tag>
-                      ))}
-                    </Space>
-                  )
-                },
-              },
-              {
-                title: '绑定用户账号',
-                render: (_, record) => {
-                  const bound = getBoundAccounts(record)
-                  if (!bound.length) return <Text type="secondary">未绑定</Text>
-                  return (
-                    <Space wrap>
-                      {bound.map((item) => <Tag key={item.id} color="blue">{accountLabel(item)}</Tag>)}
-                    </Space>
-                  )
-                },
-              },
-              { title: '运行状态', dataIndex: 'enabled', width: 100, render: (v) => v ? <Tag color="green">启用</Tag> : <Tag>停用</Tag> },
-              {
-                title: '操作',
-                width: 120,
-                render: (_, record) => (
-                  <Space>
-                    <Button icon={<EditOutlined />} onClick={() => openAIModal(record)} />
-                    <Button danger icon={<DeleteOutlined />} onClick={() => deleteAIAccount(record)} />
-                  </Space>
-                ),
-              },
-            ]}
-            pagination={{ pageSize: 8 }}
-          />
-        </GlassCard>
+          )}
+        </Space>
+      </header>
 
-        <GlassCard title="绑定关系">
-          <Table
-            rowKey="id"
-            loading={loading}
-            dataSource={aiAccounts}
-            columns={[
-              { title: '伴侣', render: (_, record) => aiLabel(record) },
-              {
-                title: '平台账号',
-                render: (_, record) => {
-                  const platforms = getPlatformAccounts(record)
-                  if (!platforms.length) return '-'
-                  return platforms.map((item) => `${String(item.platform).toUpperCase()}:${item.account_name}`).join(' / ')
-                },
-              },
-              {
-                title: '可聊天的用户账号',
-                render: (_, record) => (
-                  <Select
-                    mode="multiple"
-                    style={{ width: '100%', minWidth: 320 }}
-                    placeholder="选择一个或多个可绑定的用户账号"
-                    options={userAccountOptions}
-                    value={record.bound_account_ids || []}
-                    onChange={(nextIds) => updateBindings(record.id, nextIds)}
-                    optionFilterProp="label"
-                  />
-                ),
-              },
-            ]}
-            pagination={false}
-          />
-        </GlassCard>
-      </Space>
-      </motion.div>
+      <Tabs
+        className="accounts-tabs"
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        animated={false}
+        items={[
+          {
+            key: 'users',
+            label: '用户账号',
+            children: (
+              <Table
+                size="small"
+                rowKey="id"
+                loading={loading}
+                dataSource={accounts}
+                showHeader={accounts.length > 0}
+                scroll={accounts.length ? { x: 640 } : undefined}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无用户账号" /> }}
+                columns={[
+                  { title: '平台', dataIndex: 'platform', width: 100, render: (v) => <Tag>{String(v).toUpperCase()}</Tag> },
+                  { title: '账号名', dataIndex: 'account_name', render: (value, record) => value || record.display_name || '-' },
+                  { title: '显示名', dataIndex: 'display_name', render: (value, record) => value || record.account_name || '-' },
+                  {
+                    title: '底层 ID',
+                    dataIndex: 'remote_user_id',
+                    render: (value) => value ? (
+                      <Tooltip title={value}>
+                        <Text type="secondary">{String(value).length > 18 ? `${String(value).slice(0, 8)}...${String(value).slice(-6)}` : value}</Text>
+                      </Tooltip>
+                    ) : '-',
+                  },
+                  { title: '状态', dataIndex: 'enabled', width: 90, render: (v) => v ? <Tag color="green">启用</Tag> : <Tag>禁用</Tag> },
+                  {
+                    title: '操作',
+                    className: 'accounts-action-column',
+                    width: 102,
+                    fixed: 'right',
+                    render: (_, record) => (
+                      <Space>
+                        <Button size="small" icon={<EditOutlined />} aria-label="编辑用户账号" onClick={() => openAccountModal(record)} />
+                        <Button size="small" danger icon={<DeleteOutlined />} aria-label="删除用户账号" onClick={() => deleteAccount(record)} />
+                      </Space>
+                    ),
+                  },
+                ]}
+                pagination={{ pageSize: 8, hideOnSinglePage: true }}
+              />
+            ),
+          },
+          {
+            key: 'companions',
+            label: '伴侣账号',
+            children: (
+              <Table
+                size="small"
+                rowKey="id"
+                loading={loading}
+                dataSource={aiAccounts}
+                showHeader={aiAccounts.length > 0}
+                scroll={aiAccounts.length ? { x: 640 } : undefined}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无伴侣账号" /> }}
+                columns={[
+                  { title: '伴侣名称', dataIndex: 'companion_name', render: (value, record) => value || record.account_name || '-' },
+                  {
+                    title: '平台账号',
+                    render: (_, record) => {
+                      const platforms = getPlatformAccounts(record)
+                      if (!platforms.length) return '-'
+                      return (
+                        <Space wrap>
+                          {platforms.map((item) => (
+                            <Tag key={`${record.id}-${item.platform}-${item.account_name}`}>
+                              {String(item.platform).toUpperCase()}: {item.account_name}
+                            </Tag>
+                          ))}
+                        </Space>
+                      )
+                    },
+                  },
+                  {
+                    title: '绑定用户账号',
+                    render: (_, record) => {
+                      const bound = getBoundAccounts(record)
+                      if (!bound.length) return <Text type="secondary">未绑定</Text>
+                      return (
+                        <Space wrap>
+                          {bound.map((item) => <Tag key={item.id} color="blue">{accountLabel(item)}</Tag>)}
+                        </Space>
+                      )
+                    },
+                  },
+                  { title: '运行状态', dataIndex: 'enabled', width: 100, render: (v) => v ? <Tag color="green">启用</Tag> : <Tag>停用</Tag> },
+                  {
+                    title: '操作',
+                    className: 'accounts-action-column',
+                    width: 102,
+                    fixed: 'right',
+                    render: (_, record) => (
+                      <Space>
+                        <Button size="small" icon={<EditOutlined />} aria-label="编辑伴侣账号" onClick={() => openAIModal(record)} />
+                        <Button size="small" danger icon={<DeleteOutlined />} aria-label="删除伴侣账号" onClick={() => deleteAIAccount(record)} />
+                      </Space>
+                    ),
+                  },
+                ]}
+                pagination={{ pageSize: 8, hideOnSinglePage: true }}
+              />
+            ),
+          },
+          {
+            key: 'bindings',
+            label: '绑定关系',
+            children: (
+              <Table
+                size="small"
+                rowKey="id"
+                loading={loading}
+                dataSource={aiAccounts}
+                showHeader={aiAccounts.length > 0}
+                scroll={aiAccounts.length ? { x: 600 } : undefined}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="添加伴侣账号后可在这里设置绑定关系" /> }}
+                columns={[
+                  { title: '伴侣', render: (_, record) => aiLabel(record) },
+                  {
+                    title: '平台账号',
+                    render: (_, record) => {
+                      const platforms = getPlatformAccounts(record)
+                      if (!platforms.length) return '-'
+                      return platforms.map((item) => `${String(item.platform).toUpperCase()}:${item.account_name}`).join(' / ')
+                    },
+                  },
+                  {
+                    title: '可聊天的用户账号',
+                    width: '55%',
+                    render: (_, record) => (
+                      <Select
+                        mode="multiple"
+                        style={{ width: '100%' }}
+                        aria-label={`为 ${aiLabel(record)} 绑定用户账号`}
+                        placeholder="选择一个或多个可绑定的用户账号"
+                        options={userAccountOptions}
+                        value={record.bound_account_ids || []}
+                        onChange={(nextIds) => updateBindings(record.id, nextIds)}
+                        optionFilterProp="label"
+                      />
+                    ),
+                  },
+                ]}
+                pagination={false}
+              />
+            ),
+          },
+        ]}
+      />
 
       <Modal
         title={editingAccount ? '编辑用户账号' : '添加用户账号'}
         open={accountModalOpen}
-        onOk={saveAccount}
+        onOk={() => accountForm.submit()}
         confirmLoading={saving}
         onCancel={() => setAccountModalOpen(false)}
         destroyOnHidden
       >
-        <Form form={accountForm} layout="vertical">
+        <Form form={accountForm} layout="vertical" onFinish={saveAccount}>
           <Form.Item name="platform" label="平台" rules={[{ required: true }]}>
             <Select options={[{ value: 'linyu', label: 'Linyu' }, { value: 'qq', label: 'QQ' }]} />
           </Form.Item>
@@ -418,13 +456,13 @@ const AccountsPage: React.FC = () => {
       <Modal
         title={editingAI ? '编辑伴侣账号' : '添加伴侣账号'}
         open={aiModalOpen}
-        onOk={saveAI}
+        onOk={() => aiForm.submit()}
         confirmLoading={saving}
         onCancel={() => setAIModalOpen(false)}
         width={640}
         destroyOnHidden
       >
-        <Form form={aiForm} layout="vertical">
+        <Form form={aiForm} layout="vertical" onFinish={saveAI}>
           <Form.Item name="companion_name" label="伴侣名称">
             <Input placeholder="例如：小雨" autoComplete="off" />
           </Form.Item>
@@ -454,7 +492,7 @@ const AccountsPage: React.FC = () => {
           </Form.Item>
         </Form>
       </Modal>
-    </GlassPage>
+    </section>
   )
 }
 

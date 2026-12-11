@@ -1,3 +1,4 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { 
@@ -279,8 +280,8 @@ const MemoryPage: React.FC = () => {
   }, [selectedUserId, selectedMemoryUserId, searchForm, addMemoryForm])
 
   useEffect(() => {
-    if (activeTab === 'config') {
-      loadConfig()
+    if (activeTab === 'config' || activeTab === 'roleplay') {
+      if (!hasUnsavedChanges && !roleplayMemoryForm.isFieldsTouched()) loadConfig()
       loadStats()
     } else if (activeTab === 'short_term') {
       loadShortTermMemories()
@@ -1087,57 +1088,55 @@ const MemoryPage: React.FC = () => {
   ]
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1>记忆系统管理</h1>
-        <div style={{ marginBottom: 16 }}>
-        <Space wrap>
-          <span>选择记忆身份:</span>
-          <Select
-            style={{ width: 420 }}
-            value={selectedUserId}
-            onChange={setSelectedUserId}
-            options={memorySelectOptions}
-            placeholder="选择记忆身份"
-            showSearch
-            filterOption={(input, option) =>
-              (option?.label as string || '').toLowerCase().includes(input.toLowerCase())
-            }
-          />
-          <Button 
-            icon={<ReloadOutlined />} 
-            onClick={loadMemoryUsers}
-          >
-            刷新记忆身份
-          </Button>
-        </Space>
-        {selectedMemoryUser ? (
-          <div style={{ marginTop: 8 }}>
-            <Space wrap size={8}>
-              <Tag color={selectedMemoryUser.channel === 'linyu' ? 'blue' : selectedMemoryUser.channel === 'qq' ? 'purple' : undefined}>
-                {selectedMemoryUser.channel || 'web'}
-              </Tag>
-              {selectedMemoryUser.companion_name ? <span>伴侣：{selectedMemoryUser.companion_name}</span> : null}
-              {selectedMemoryUser.ai_account_name ? <span>Linyu：{selectedMemoryUser.ai_account_name}</span> : null}
-              {selectedMemoryUser.user_account_name ? <span>用户：{selectedMemoryUser.user_account_name}</span> : null}
-              {!selectedMemoryUser.companion_name && !selectedMemoryUser.user_account_name ? (
-                <span>{selectedMemoryUser.display_name}</span>
-              ) : null}
-            </Space>
+        <AdminPageHeader title="记忆系统管理" />
+        <Card className="admin-context-card" size="small">
+          <div className="admin-context-bar">
+            <div className="admin-context-picker">
+              <span>选择记忆身份</span>
+              <Select
+                className="admin-scoped-select"
+                aria-label="选择记忆身份"
+                value={selectedUserId}
+                onChange={setSelectedUserId}
+                options={memorySelectOptions}
+                placeholder="选择记忆身份"
+                showSearch
+                filterOption={(input, option) =>
+                  (option?.label as string || '').toLowerCase().includes(input.toLowerCase())
+                }
+              />
+              <Button icon={<ReloadOutlined />} onClick={loadMemoryUsers}>
+                刷新记忆身份
+              </Button>
+            </div>
+            {selectedMemoryUser && (
+              <div className="admin-context-summary">
+                <Tag color={selectedMemoryUser.channel === 'linyu' ? 'blue' : selectedMemoryUser.channel === 'qq' ? 'purple' : undefined}>
+                  {selectedMemoryUser.channel || 'web'}
+                </Tag>
+                {selectedMemoryUser.companion_name && <span>伴侣：{selectedMemoryUser.companion_name}</span>}
+                {selectedMemoryUser.ai_account_name && <span>Linyu：{selectedMemoryUser.ai_account_name}</span>}
+                {selectedMemoryUser.user_account_name && <span>用户：{selectedMemoryUser.user_account_name}</span>}
+                {!selectedMemoryUser.companion_name && !selectedMemoryUser.user_account_name && (
+                  <span>{selectedMemoryUser.display_name}</span>
+                )}
+              </div>
+            )}
           </div>
-        ) : null}
-      </div>
-      <Tabs activeKey={activeTab} onChange={setActiveTab}>
+        </Card>
+      <Tabs className="admin-workspace" activeKey={activeTab} onChange={setActiveTab}>
         {/* 配置标签页 */}
-        <TabPane tab="配置" key="config">
+        <TabPane tab="配置" key="config" forceRender>
           <Row gutter={[16, 16]}>
-            <Col span={16}>
+            <Col xs={24} md={16}>
               <GlassCard title="记忆系统配置" extra={
-                <Space>
+                <Space wrap>
                   <Button
                     type="primary"
                     icon={<SaveOutlined />}
@@ -1241,14 +1240,15 @@ const MemoryPage: React.FC = () => {
                     max_long_term_memories: 1000,
                   }}
                 >
-                  <Divider>流水线（短期→待处理→摘要→长期）</Divider>
+                  <Tabs defaultActiveKey="pipeline">
+                     <TabPane tab="流水线" key="pipeline" forceRender>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="启用待处理区" name="pending_enabled" valuePropName="checked">
                         <Switch />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="摘要后删除原文"
                         name="pending_delete_after_summary"
@@ -1260,7 +1260,7 @@ const MemoryPage: React.FC = () => {
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="短期窗口保留轮次"
                         name="short_term_keep_rounds"
@@ -1269,38 +1269,39 @@ const MemoryPage: React.FC = () => {
                         <InputNumber min={1} max={200} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="待处理chunk轮次" name="pending_chunk_rounds">
                         <InputNumber min={1} max={200} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="摘要重叠消息数" name="pending_overlap_messages" tooltip="用于跨chunk衔接话题（建议2-6）。">
                         <InputNumber min={0} max={20} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                   </Row>
 
-                  <Divider>摘要LLM（独立配置）</Divider>
+                  </TabPane>
+                     <TabPane tab="摘要模型" key="summarizer" forceRender>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="启用摘要LLM" name="summarizer_enabled" valuePropName="checked">
                         <Switch />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="最多抽取事实条数" name="summarizer_max_facts">
                         <InputNumber min={0} max={200} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="事实入库重要度阈值" name="summarizer_fact_min_importance" tooltip="为空则回退使用 importance_threshold。">
                         <InputNumber min={0} max={1} step={0.05} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="提供商"
                         name={['summarizer_llm', 'provider']}
@@ -1327,7 +1328,7 @@ const MemoryPage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="模型"
                         name={['summarizer_llm', 'model']}
@@ -1345,14 +1346,14 @@ const MemoryPage: React.FC = () => {
                         <Input placeholder="例如：gpt-4o-mini / deepseek-chat / gemini-3-flash-preview" />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="API Base" name={['summarizer_llm', 'api_base']}>
                         <Input placeholder="例如：https://api.openai.com/v1" />
                       </Form.Item>
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item
                         label="API Key"
                         name={['summarizer_llm', 'api_key']}
@@ -1369,12 +1370,12 @@ const MemoryPage: React.FC = () => {
                         <Input.Password placeholder="sk-..." />
                       </Form.Item>
                     </Col>
-                    <Col span={6}>
+                    <Col xs={24} md={6}>
                       <Form.Item label="Temperature" name={['summarizer_llm', 'temperature']}>
                         <InputNumber min={0} max={2} step={0.05} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={6}>
+                    <Col xs={24} md={6}>
                       <Form.Item label="Max Tokens" name={['summarizer_llm', 'max_tokens']}>
                         <InputNumber min={16} max={8000} style={{ width: '100%' }} />
                       </Form.Item>
@@ -1390,24 +1391,24 @@ const MemoryPage: React.FC = () => {
                   </Form.Item>
 
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="启用短期记忆" name="short_term_enabled" valuePropName="checked">
                         <Switch />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="启用中期记忆" name="mid_term_enabled" valuePropName="checked">
                         <Switch />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="启用长期记忆" name="long_term_enabled" valuePropName="checked">
                         <Switch />
                       </Form.Item>
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item
                         label="长期记忆策略"
                         name="long_term_strategy"
@@ -1428,29 +1429,29 @@ const MemoryPage: React.FC = () => {
                         <>
                           <Divider>外部记忆接入（Memobase）</Divider>
                           <Row gutter={16}>
-                            <Col span={8}>
+                            <Col xs={24} md={8}>
                               <Form.Item label="提供商" name="external_memory_provider">
                                 <Select options={[{ label: 'Memobase', value: 'memobase' }]} />
                               </Form.Item>
                             </Col>
-                            <Col span={8}>
+                            <Col xs={24} md={8}>
                               <Form.Item label="服务地址" name="external_memory_base_url">
                                 <Input placeholder="例如：http://localhost:8019" />
                               </Form.Item>
                             </Col>
-                            <Col span={8}>
+                            <Col xs={24} md={8}>
                               <Form.Item label="API Key" name="external_memory_api_key">
                                 <Input.Password placeholder="secret" />
                               </Form.Item>
                             </Col>
                           </Row>
                           <Row gutter={16}>
-                            <Col span={8}>
+                            <Col xs={24} md={8}>
                               <Form.Item label="超时时间（秒）" name="external_memory_timeout">
                                 <InputNumber min={5} max={120} style={{ width: '100%' }} />
                               </Form.Item>
                             </Col>
-                            <Col span={16}>
+                            <Col xs={24} md={16}>
                               <Form.Item
                                 label="优先主题"
                                 name="external_memory_prefer_topics"
@@ -1465,7 +1466,7 @@ const MemoryPage: React.FC = () => {
                     }
                   </Form.Item>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="中期摘要注入条数"
                         name="mid_term_context_count"
@@ -1476,9 +1477,10 @@ const MemoryPage: React.FC = () => {
                     </Col>
                   </Row>
                   
-                  <Divider>向量存储设置</Divider>
+                  </TabPane>
+                     <TabPane tab="向量存储" key="vector" forceRender>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         label="嵌入提供商"
                         name="embedding_provider"
@@ -1495,31 +1497,31 @@ const MemoryPage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="嵌入模型" name="embedding_model">
                         <Input />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="向量维度" name="embedding_dimensions">
                         <InputNumber min={32} max={4096} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="API Base" name="embedding_api_base">
                         <Input placeholder="例如：https://api.openai.com/v1" />
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="API Key" name="embedding_api_key">
                         <Input.Password placeholder="sk-..." />
                       </Form.Item>
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="超时时间（秒）" name="embedding_timeout">
                         <InputNumber min={5} max={300} style={{ width: '100%' }} />
                       </Form.Item>
@@ -1527,32 +1529,33 @@ const MemoryPage: React.FC = () => {
                   </Row>
                   
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="RAG返回数量 (top_k)" name="rag_top_k">
                         <InputNumber min={1} max={20} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="RAG分数阈值" name="rag_score_threshold">
                         <InputNumber min={0} max={1} step={0.1} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                   </Row>
                   
-                  <Divider>容量限制</Divider>
+                  </TabPane>
+                     <TabPane tab="容量限制" key="limits" forceRender>
                   
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="短期记忆最大轮次" name="short_term_max_rounds">
                         <InputNumber min={10} max={200} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="摘要生成间隔" name="summary_interval">
                         <InputNumber min={5} max={50} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item label="摘要最大长度" name="summary_max_length">
                         <InputNumber min={100} max={2000} style={{ width: '100%' }} />
                       </Form.Item>
@@ -1560,22 +1563,24 @@ const MemoryPage: React.FC = () => {
                   </Row>
                   
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="最大摘要数量" name="max_summaries">
                         <InputNumber min={1} max={50} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="长期记忆最大数量" name="max_long_term_memories">
                         <InputNumber min={100} max={5000} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
                   </Row>
+                    </TabPane>
+                  </Tabs>
                 </Form>
               </GlassCard>
             </Col>
             
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Card title="系统统计">
                 {stats ? (
                   <Descriptions column={1}>
@@ -1660,9 +1665,10 @@ const MemoryPage: React.FC = () => {
             </Col>
           </Row>
 
+        </TabPane>
+        <TabPane tab="情景记忆" key="roleplay" forceRender>
           <Card
             title="情景演绎记忆配置"
-            style={{ marginTop: 16 }}
             extra={
               <Button
                 type="primary"
@@ -1706,88 +1712,88 @@ const MemoryPage: React.FC = () => {
               }}
             >
               <Row gutter={16}>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="短期最大轮次" name="short_term_max_rounds">
                     <InputNumber min={2} max={500} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="短期保留轮次" name="short_term_keep_rounds">
                     <InputNumber min={2} max={500} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="注入摘要条数" name="mid_term_context_count">
                     <InputNumber min={0} max={20} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="最大摘要数量" name="max_summaries">
                     <InputNumber min={1} max={100} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="启用待处理区" name="pending_enabled" valuePropName="checked">
                     <Switch />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="摘要后删除原文" name="pending_delete_after_summary" valuePropName="checked">
                     <Switch />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="待处理触发轮次" name="pending_chunk_rounds">
                     <InputNumber min={1} max={200} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="摘要重叠消息数" name="pending_overlap_messages">
                     <InputNumber min={0} max={20} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="启用摘要LLM" name="summarizer_enabled" valuePropName="checked">
                     <Switch />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="摘要最大长度" name="summary_max_length">
                     <InputNumber min={100} max={4000} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="摘要模型提供商" name={['summarizer_llm', 'provider']}>
                     <Input placeholder="openai" />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item label="摘要模型" name={['summarizer_llm', 'model']}>
                     <Input placeholder="使用全局默认或填写模型名" />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item label="摘要 API Base" name={['summarizer_llm', 'api_base']}>
                     <Input allowClear />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item label="摘要 API Key" name={['summarizer_llm', 'api_key']}>
                     <Input.Password allowClear />
                   </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col xs={24} md={4}>
                   <Form.Item label="温度" name={['summarizer_llm', 'temperature']}>
                     <InputNumber min={0} max={2} step={0.1} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col xs={24} md={4}>
                   <Form.Item label="最大Token" name={['summarizer_llm', 'max_tokens']}>
                     <InputNumber min={200} max={8000} style={{ width: '100%' }} />
                   </Form.Item>
@@ -1893,7 +1899,7 @@ const MemoryPage: React.FC = () => {
         {/* 长期记忆标签页 */}
         <TabPane tab="长期记忆" key="long_term">
           <Row gutter={[16, 16]}>
-            <Col span={16}>
+            <Col xs={24} md={16}>
               <Card 
                 title="长期记忆（向量存储）" 
                 extra={
@@ -1928,7 +1934,7 @@ const MemoryPage: React.FC = () => {
               </Card>
             </Col>
             
-            <Col span={8}>
+            <Col xs={24} md={8}>
               <Card title="搜索记忆">
                 <Form form={searchForm} layout="vertical">
                   <Form.Item label="记忆身份" name="user_id" initialValue={selectedUserId}>
@@ -1945,12 +1951,12 @@ const MemoryPage: React.FC = () => {
                     <TextArea rows={3} />
                   </Form.Item>
                   <Row gutter={8}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="返回数量" name="top_k" initialValue={5}>
                         <InputNumber min={1} max={20} style={{ width: '100%' }} />
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item label="分数阈值" name="score_threshold" initialValue={0.5}>
                         <InputNumber min={0} max={1} step={0.1} style={{ width: '100%' }} />
                       </Form.Item>
@@ -2057,7 +2063,7 @@ const MemoryPage: React.FC = () => {
             </Col>
           </Row>
           <Row gutter={[16, 16]} style={{ marginTop: 8 }}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Card
                 title="用户画像（Profiles）"
                 extra={
@@ -2076,7 +2082,7 @@ const MemoryPage: React.FC = () => {
                 />
               </Card>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Card
                 title="用户事件（Events）"
                 extra={

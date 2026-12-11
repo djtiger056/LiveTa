@@ -1,7 +1,8 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Alert,
+  Tabs, Alert,
   Button,
   Card,
   Col,
@@ -11,7 +12,6 @@ import {
   InputNumber,
   Row,
   Select,
-  Space,
   Spin,
   Switch,
   Typography,
@@ -22,7 +22,7 @@ import { GlassPage, GlassCard } from '@/components/ui'
 import { videoGenApi } from '@/services/api'
 import { videoGenConfigProxy } from '@/services/configProxy'
 
-const { Title, Text } = Typography
+const { Text } = Typography
 
 interface VideoGenConfig {
   enabled: boolean
@@ -110,6 +110,8 @@ const parseJsonObject = (value?: string) => {
 
 const VideoGenPage: React.FC = () => {
   const [form] = Form.useForm()
+  const [configTab, setConfigTab] = useState('provider')
+  const [activeTab, setActiveTab] = useState('settings')
   const [loading, setLoading] = useState(false)
   const [testLoading, setTestLoading] = useState(false)
   const [generateLoading, setGenerateLoading] = useState(false)
@@ -195,20 +197,30 @@ const VideoGenPage: React.FC = () => {
   }
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title level={2}>
-          <VideoCameraOutlined /> 视频生成配置
-        </Title>
+        <AdminPageHeader sticky title={<><span aria-hidden="true"><VideoCameraOutlined /></span> 视频生成配置</>} actions={
+          <>
+            <Button icon={<ExperimentOutlined />} onClick={testConnection} loading={testLoading}>测试连接</Button>
+            <Button type="primary" onClick={form.submit} loading={loading}>保存配置</Button>
+          </>
+        } />
 
-        <Row gutter={[24, 24]}>
-          <Col span={16}>
-            <GlassCard title="基础配置" loading={loading}>
-              <Form form={form} layout="vertical" initialValues={defaultConfig} onFinish={saveConfig}>
+        <Tabs className="admin-workspace" activeKey={activeTab} onChange={setActiveTab}>
+          <Tabs.TabPane tab="配置" key="settings" forceRender>
+            <GlassCard loading={loading} className="admin-form-panel">
+              <Form form={form} layout="vertical" initialValues={defaultConfig} onFinish={saveConfig}
+                onFinishFailed={() => {
+                  setActiveTab("settings")
+                  setConfigTab('provider')
+                }}
+              >
+                <Tabs activeKey={configTab} onChange={setConfigTab}>
+                  <Tabs.TabPane tab="服务配置" key="provider" className="admin-field-grid" forceRender>
               <Form.Item name="enabled" label="启用视频生成" valuePropName="checked">
                 <Switch />
               </Form.Item>
@@ -219,12 +231,12 @@ const VideoGenPage: React.FC = () => {
 
               <Divider>Images API 配置</Divider>
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'api_base']} label="API 地址" rules={[{ required: true }]}>
                     <Input placeholder="http://127.0.0.1:8006" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'api_key']} label="API Key">
                     <Input.Password placeholder="未开启鉴权可留空" />
                   </Form.Item>
@@ -232,7 +244,7 @@ const VideoGenPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'provider']} label="上游类型">
                     <Select
                       options={[
@@ -245,7 +257,7 @@ const VideoGenPage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'model']} label="模型">
                     <Select showSearch options={modelOptions.map(model => ({ value: model, label: model }))} />
                   </Form.Item>
@@ -253,22 +265,22 @@ const VideoGenPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item name={['video_api', 'ratio']} label="比例">
                     <Select options={['16:9', '9:16', '1:1', '4:3', '3:4'].map(value => ({ value, label: value }))} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item name={['video_api', 'resolution']} label="清晰度">
                     <Select options={['720P', '1080P'].map(value => ({ value, label: value }))} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item name={['video_api', 'duration']} label="时长（秒）">
                     <InputNumber min={2} max={15} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item name={['video_api', 'timeout']} label="超时（秒）">
                     <InputNumber min={60} max={900} style={{ width: '100%' }} />
                   </Form.Item>
@@ -276,17 +288,17 @@ const VideoGenPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['video_api', 'response_format']} label="响应格式">
                     <Select options={['url', 'b64_json'].map(value => ({ value, label: value }))} />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['video_api', 'timeout_ms']} label="Qwen/XYQ 超时（毫秒）">
                     <InputNumber min={60000} max={1200000} step={10000} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['video_api', 'poll_timeout_ms']} label="Doubao 轮询超时（毫秒）">
                     <InputNumber min={60000} max={1200000} step={10000} style={{ width: '100%' }} />
                   </Form.Item>
@@ -294,12 +306,12 @@ const VideoGenPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['video_api', 'poll_interval_ms']} label="Doubao 轮询间隔（毫秒）">
                     <InputNumber min={500} max={60000} step={500} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={16}>
+                <Col span={24}>
                   <Form.Item
                     name={['video_api', 'provider_options_text']}
                     label="额外参数（JSON）"
@@ -321,20 +333,21 @@ const VideoGenPage: React.FC = () => {
               ) : null}
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'use_async']} label="使用异步任务" valuePropName="checked">
                     <Switch />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['video_api', 'poll_interval']} label="轮询间隔（秒）">
                     <InputNumber min={1} max={10} step={0.5} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
 
-              <Divider>触发配置</Divider>
-              <Form.Item name="trigger_keywords" label="语义关键词">
+              </Tabs.TabPane>
+                  <Tabs.TabPane tab="触发与消息" key="messages" className="admin-field-grid" forceRender>
+              <Form.Item className="admin-field-wide" name="trigger_keywords" label="语义关键词">
                 <Select mode="tags" placeholder="输入关键词后回车" />
               </Form.Item>
               <Form.Item name="prompt_instruction" label="发给 AI 伴侣的可配置提示词">
@@ -349,47 +362,40 @@ const VideoGenPage: React.FC = () => {
               <Form.Item name="success_message" label="成功消息">
                 <Input />
               </Form.Item>
-
-              <Space>
-                <Button type="primary" htmlType="submit" loading={loading}>
-                  保存配置
-                </Button>
-                <Button icon={<ExperimentOutlined />} onClick={testConnection} loading={testLoading}>
-                  测试连接
-                </Button>
-              </Space>
-            </Form>
+              </Tabs.TabPane>
+                </Tabs>
+              </Form>
           </GlassCard>
-        </Col>
-
-        <Col span={8}>
-          <Card title="测试功能">
-            <Space direction="vertical" style={{ width: '100%' }}>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="生成测试" key="tools">
+            <div className="admin-test-grid">
+              <Card title="测试功能">
+                <Button type="primary" onClick={generateTestVideo} loading={generateLoading}>
+                  生成测试视频
+                </Button>
+              </Card>
+              <Card title="测试结果">
+                <div className="admin-test-result" aria-live="polite">
+                  {generateLoading && (
+                    <div className="admin-test-status"><Spin size="small" /> 正在生成视频，请稍候…</div>
+                  )}
+                  {testVideoUrl && <video className="admin-test-preview" src={testVideoUrl} controls />}
+                  {!generateLoading && !testVideoUrl && <Text type="secondary">暂无测试结果</Text>}
+                </div>
+              </Card>
+            </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="使用说明" key="help">
+            <Card title="使用说明">
               <Alert
                 type="info"
                 showIcon
                 message="触发方式"
                 description="用户主动提出生成视频时，系统才会把这里配置的提示词发给 AI 伴侣，让伴侣用 [GEN_VIDEO:] 返回视频提示词。"
               />
-              <Button type="primary" onClick={generateTestVideo} loading={generateLoading} block>
-                生成测试视频
-              </Button>
-              {generateLoading && (
-                <div style={{ textAlign: 'center', padding: 20 }}>
-                  <Spin size="large" />
-                  <div style={{ marginTop: 10 }}>正在生成视频，请稍候...</div>
-                </div>
-              )}
-              {testVideoUrl && (
-                <div>
-                  <Text strong>测试结果：</Text>
-                  <video src={testVideoUrl} controls style={{ width: '100%', marginTop: 10, borderRadius: 8 }} />
-                </div>
-              )}
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+            </Card>
+          </Tabs.TabPane>
+        </Tabs>
     </motion.div>
   </GlassPage>
   )

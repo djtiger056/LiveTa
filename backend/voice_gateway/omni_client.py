@@ -37,6 +37,7 @@ class OmniClient:
         self._reader_task: Optional[asyncio.Task] = None
         self._queue: asyncio.Queue = asyncio.Queue()
         self._last_input_text: str = ""
+        self._transcribed = asyncio.Event()
         self._connect_ready = asyncio.Event()
         self._connect_error: str = ""
 
@@ -218,6 +219,9 @@ class OmniClient:
                     await self._queue.put(data)
                     if event_type == "conversation.item.input_audio_transcription.completed":
                         self._last_input_text = (data.get("transcript") or "").strip()
+                        self._transcribed.set()
+                    elif event_type == "conversation.item.input_audio_transcription.failed":
+                        self._transcribed.set()
                 elif msg.type in {aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR}:
                     logger.warning(
                         "Omni websocket closing: msg_type=%s close_code=%s exception=%s",
@@ -280,7 +284,8 @@ class OmniClient:
         except Exception:
             return
 
-    async def stream_response(self, fallback_prompt: str, context: Optional[str] = None) -> AsyncGenerator[str, None]:
+    async def stream_response(self, fallback_prompt: str, context: Optional[str] = None, *,
+                              require_complete: bool = False) -> AsyncGenerator[str, None]:
         if self._ws:
             collected: list[str] = []
             while True:
@@ -296,8 +301,10 @@ class OmniClient:
                     if transcript:
                         self._last_input_text = transcript
                 elif event_type == "response.done":
+                    if require_complete and (data.get("response") or {}).get("status") in {"failed", "cancelled", "incomplete"}:
+                        raise OmniTransportError("incomplete omni response")
                     break
-                elif event_type == "response.text.done":
+                elif event_type == "response.text.done" and not require_complete:
                     break
                 elif event_type == "error":
                     if self._is_ignorable_runtime_error(data):
@@ -306,7 +313,7 @@ class OmniClient:
                     raise OmniTransportError(f"omni response error: {error_msg}")
                 elif event_type == "_ws_closed":
                     # 如果还没收到任何响应就断开，说明连接有问题
-                    if not collected:
+                    if require_complete or not collected:
                         raise OmniTransportError("omni websocket closed before receiving response")
                     # 如果已经收到部分响应，则正常结束
                     break
@@ -321,7 +328,12 @@ class OmniClient:
             if delta:
                 yield delta
 
-    async def get_last_input_text(self) -> str:
+    async def get_last_input_text(self, *, wait_seconds: float = 0) -> str:
+        if wait_seconds and not self._transcribed.is_set():
+            try:
+                await asyncio.wait_for(self._transcribed.wait(), wait_seconds)
+            except TimeoutError:
+                pass
         return self._last_input_text
 
     async def close(self) -> None:

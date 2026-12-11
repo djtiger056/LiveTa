@@ -1,5 +1,6 @@
 import aiohttp
 import asyncio
+import mimetypes
 from typing import Optional, Dict, Any
 
 
@@ -34,7 +35,8 @@ class SiliconFlowASRProvider:
 
         # 使用aiohttp的FormData构建multipart/form-data请求
         form_data = aiohttp.FormData()
-        form_data.add_field('file', audio_data, filename=filename, content_type='audio/mpeg')
+        form_data.add_field('file', audio_data, filename=filename,
+                            content_type=mimetypes.guess_type(filename)[0] or 'audio/mpeg')
         form_data.add_field('model', self.model)
 
         try:

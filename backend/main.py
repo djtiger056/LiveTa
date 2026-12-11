@@ -32,10 +32,12 @@ ensure_utf8_output()
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from backend.core.bot import Bot
 from backend.adapters.console import ConsoleAdapter
 from backend.adapters.qq import QQAdapter
@@ -71,6 +73,10 @@ from backend.api.agent_delegate import router as agent_delegate_router
 from backend.api.linyu_sessions import router as linyu_sessions_router
 from backend.api.companion_actions import router as companion_actions_router
 
+from backend.client import auth as client_auth, chat as client_chat, resources as client_resources, store as client_store
+from backend.client import engagement as client_engagement, media as client_media, voice as client_voice
+from backend.personal_auth import decode_personal_token, extract_bearer_token, is_ui_auth_enabled
+
 # 创建 FastAPI 应用
 app = FastAPI(title="LFBot API", version="1.0.0")
 
@@ -100,7 +106,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+LEGACY_PUBLIC = {"/api/health", "/api/auth/status", "/api/auth/verify", "/api/auth/login", "/api/auth/logout"}
+
+
+@app.middleware("http")
+async def isolate_web_client(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/client/admin/") or (path.startswith("/api/") and not path.startswith("/api/client/") and path != "/api/health"):
+        if not client_auth.is_loopback(request):
+            return JSONResponse({"detail": "管理接口限本机访问。"}, status_code=403)
+        if not path.startswith("/api/client/") and path not in LEGACY_PUBLIC:
+            if is_ui_auth_enabled() and not decode_personal_token(extract_bearer_token(request)):
+                return JSONResponse({"detail": "未通过身份验证"}, status_code=401)
+    response = await call_next(request)
+    if path.startswith("/api/client/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/api/client/"):
+        return JSONResponse({"detail": "请检查输入内容和长度。"}, status_code=422)
+    return await request_validation_exception_handler(request, exc)
+
+
 # 注册 API 路由
+app.include_router(client_auth.router)
+app.include_router(client_resources.router)
+app.include_router(client_resources.admin)
+app.include_router(client_chat.router)
+app.include_router(client_media.router)
+app.include_router(client_engagement.router)
+app.include_router(client_voice.router)
 app.include_router(config_router)
 app.include_router(chat_router)
 app.include_router(tts_router)
@@ -194,6 +232,8 @@ async def _warm_up_shared_bot() -> Bot:
 @app.on_event("startup")
 async def on_startup():
     """无论通过哪种入口启动，都自动拉起适配器线程。"""
+    await client_store.initialize()
+    client_engagement.start()
     await _warm_up_shared_bot()
     if _start_adapters_in_background():
         print("✓ 适配器后台线程已启动")
@@ -204,6 +244,9 @@ async def on_startup():
 @app.on_event("shutdown")
 async def on_shutdown():
     """记录关闭流程，后台线程会随进程退出。"""
+    await client_chat.shutdown_generations()
+    await client_engagement.shutdown()
+    await client_media.shutdown()
     linyu_manager = get_linyu_session_manager()
     if linyu_manager:
         linyu_manager.request_stop()
@@ -221,8 +264,10 @@ if _frontend_dist.is_dir():
     @app.get("/{full_path:path}")
     async def serve_spa(request: Request, full_path: str):
         """SPA catch-all：非 /api 路径一律返回 index.html"""
-        file_path = _frontend_dist / full_path
-        if file_path.is_file():
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404)
+        file_path = (_frontend_dist / full_path).resolve()
+        if file_path.is_relative_to(_frontend_dist) and file_path.is_file():
             return FileResponse(str(file_path))
         return FileResponse(str(_frontend_dist / "index.html"))
 

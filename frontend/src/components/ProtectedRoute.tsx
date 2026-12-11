@@ -40,7 +40,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireAdmin 
 
   // 需要管理员权限但用户不是管理员
   if (requireAdmin && !isAdmin) {
-    return <Navigate to="/chat" replace />;
+    return <Navigate to="/settings" replace />;
   }
 
   return <>{children}</>;

@@ -10,7 +10,7 @@ class ModelScopeVisionProvider(BaseVisionProvider):
     
     def __init__(self, config: Dict[str, Any]):
         super().__init__(config)
-        self.api_key = config.get('api_key', '')
+        self.api_key = config.get('api_key', '').strip()
         self.model = config.get('model', 'Qwen/Qwen3-VL-30B-A3B-Instruct')
         self.base_url = config.get('base_url', 'https://api-inference.modelscope.cn/v1')
         self.timeout = config.get('timeout', 120)
@@ -19,7 +19,7 @@ class ModelScopeVisionProvider(BaseVisionProvider):
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=self.timeout
-        )
+        ) if self.api_key else None
     
     async def recognize(self, image_url: Optional[str] = None, image_data: Optional[bytes] = None,
                        prompt: str = "描述这幅图") -> str:
@@ -34,6 +34,8 @@ class ModelScopeVisionProvider(BaseVisionProvider):
         Returns:
             识别结果文本
         """
+        if self.client is None:
+            raise ValueError("请先配置魔搭社区 API 密钥")
         if not image_url and not image_data:
             raise ValueError("必须提供image_url或image_data")
         
@@ -104,6 +106,8 @@ class ModelScopeVisionProvider(BaseVisionProvider):
     
     async def test_connection(self) -> bool:
         """测试连接"""
+        if self.client is None:
+            return False
         try:
             # 发送一个简单的测试请求
             test_messages = [{

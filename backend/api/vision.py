@@ -55,7 +55,7 @@ async def update_vision_config(
 ):
     """更新视觉识别配置"""
     try:
-        config_dict = request.dict()
+        config_dict = request.model_dump(exclude_unset=True)
         bot.update_vision_config(config_dict)
         return {
             "success": True,

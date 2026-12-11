@@ -1,0 +1,473 @@
+/* Layout shared by the signed-in shell and the standalone role setup flow. Colours come from daypart.css. */
+.lt.lt-sage {
+  --lt-blur: 16px;
+  --lt-radius: 1.25rem;
+  --lt-control-radius: .75rem;
+  --lt-gap: 1rem;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+
+.lt-sage .lt-top,
+.lt-sage .lt-setup-bar {
+  border-bottom-color: var(--lt-highlight);
+}
+
+.lt-sage .lt-single-shell .lt-top {
+  padding-inline: max(1.5rem, calc((100% - 69rem) / 2));
+}
+
+.lt-sage .lt-shell { --lt-header-space: 3.75rem; }
+.lt-sage .lt-content {
+  width: min(100%, 72rem);
+  padding: 1.5rem 1.5rem 2rem;
+}
+.lt-sage .lt-content.lt-narrow { width: min(100%, 53rem); }
+.lt-sage .lt-main h1 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.3; }
+.lt-sage h2 { font-size: 1rem; }
+.lt-sage h3 { font-size: .9375rem; }
+.lt-sage small { font-size: .75rem; }
+.lt-sage .lt-panel { padding: 1.25rem; }
+
+.lt-sage :is(button, .lt-primary, .lt-icon, input, textarea, select) {
+  border-radius: var(--lt-control-radius);
+}
+.lt-sage :is(input, textarea, select) { accent-color: var(--lt-accent); }
+.lt-sage :is(input:not([type=checkbox]):not([type=range]):not([type=file]), textarea, select) {
+  box-shadow: var(--lt-control-shadow);
+}
+.lt-sage :is(input:not([type=checkbox]):not([type=range]), textarea, select):focus-visible {
+  border-color: var(--lt-accent);
+}
+.lt-sage :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--lt-accent);
+  outline-offset: 3px;
+}
+.lt-sage .lt-unread-count { border-radius: 99rem; }
+.lt-sage .lt-turn-error { background: var(--lt-card); }
+.lt-sage .lt-field-title { font-size: 1rem; }
+
+.lt-sage .lt-has-chat { width: min(100%, 75rem); }
+.lt-sage .lt-thread-head { padding-block: .75rem; }
+.lt-sage .lt-thread-label h2 { font-size: 1rem; }
+.lt-sage .lt-feed {
+  background: var(--lt-feed-bg);
+}
+.lt-sage .lt-feed-inner { padding-top: 1.25rem; gap: 1rem; }
+.lt-sage .lt-message p {
+  background: var(--lt-control);
+  border-color: var(--lt-highlight);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--lt-ink) 3%, transparent);
+  line-height: 1.65;
+}
+.lt-sage .lt-user p { background: var(--lt-user-bubble); border-color: var(--lt-line); }
+.lt-sage .lt-compose-dock { background: var(--lt-card); }
+.lt-sage .lt-compose-dock .lt-composer { background: transparent; }
+.lt-sage .lt-compose-dock textarea { background: var(--lt-control); }
+.lt-sage .lt-composer .lt-tool-toggle { border-radius: 50%; }
+.lt-sage .lt-compose-dock .lt-composer-voice {
+  align-items: center;
+  border-radius: 999px;
+  background: var(--lt-control);
+}
+.lt-sage .lt-composer.lt-composer-voice :is(.lt-composer-extra, .lt-tool-toggle) {
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lt-ink);
+  font-size: 1.2rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.lt-sage .lt-composer .lt-voice-hold {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .5rem .35rem;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: var(--lt-control);
+  color: var(--lt-ink);
+  font-size: .94rem;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lt-sage .lt-composer .lt-voice-hold.is-recording {
+  border-color: var(--lt-warn-line);
+  background: var(--lt-warn-bg);
+  color: var(--lt-warn-ink);
+}
+.lt-sage .lt-keyboard-icon {
+  position: relative;
+  display: block;
+  width: 1.25rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-radius: .15rem;
+}
+.lt-sage .lt-keyboard-icon::before {
+  position: absolute;
+  inset: 2px 2px 4px;
+  background: radial-gradient(circle at 1px 1px, currentColor 1px, transparent 1.15px) 0 0 / 4px 4px;
+  content: '';
+}
+.lt-sage .lt-keyboard-icon::after {
+  position: absolute;
+  inset-inline: 25%;
+  bottom: 2px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+}
+.lt-sage .lt-voice-status {
+  display: block;
+  padding: .35rem 1rem 0;
+  font-size: .8rem;
+  text-align: center;
+}
+.lt-sage .lt-tool-menu { border-color: var(--lt-highlight); }
+.lt-sage .lt-tool-panel { background: var(--lt-control); }
+
+/* Keep nested controls light without adding another blurred layer. */
+.lt-sage .lt-role-home-greeting,
+.lt-sage .lt-role-conversation-form,
+.lt-sage .lt-setup-scale,
+.lt-sage .lt-setup-toggle {
+  box-shadow: inset 0 1px 0 var(--lt-highlight);
+}
+.lt-sage .lt-role-home-stats dd { font-size: .9375rem; }
+.lt-sage .lt-role-home-stats a { text-decoration-thickness: 1px; }
+.lt-sage .lt-role-home-qq { background: var(--lt-control); }
+.lt-sage .lt-role-home-qq summary { background: transparent; }
+.lt-sage .lt-role-home-icon { width: 2.25rem; height: 2.25rem; }
+.lt-sage .lt-role-home-clock > div {
+  background: var(--lt-surface-solid);
+  box-shadow: var(--lt-control-shadow);
+}
+.lt-sage .lt-role-home-clock strong { font-size: 1.25rem; }
+.lt-sage .lt-role-home-clock .lt-clock-mark { background: transparent; }
+.lt-sage .lt-role-home-footer button:hover:not(:disabled) { background: var(--lt-warn-bg); }
+.lt-sage .lt-setup-progress { border-radius: 99rem; }
+.lt-sage .lt-setup-fields { gap: 1rem; }
+.lt-sage .lt-setup-actions { padding-top: 1rem; }
+.lt-sage .lt-setup-error { background: var(--lt-warn-bg); }
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lt-sage .lt-top,
+  .lt-sage .lt-setup-bar {
+    background: var(--lt-header-glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .lt-sage :is(.lt-panel, .lt-inbox, .lt-thread, .lt-role-card, .lt-setup-card) {
+    background: var(--lt-glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .lt-sage .lt-shell { --lt-header-space: 3.55rem; }
+  .lt-sage .lt-single-shell .lt-top { padding-inline: 1rem; }
+  .lt-sage :is(.lt-role-home, .lt-content) { padding: 1rem 1rem 1.5rem; }
+  .lt-sage .lt-role-home .lt-role-home-profile { padding: 1.25rem; }
+  .lt-sage .lt-role-home-identity .lt-avatar { width: 4rem; height: 4rem; }
+  .lt-sage .lt-memory-layout { grid-template: 'editor' 'list' / minmax(0, 1fr); }
+  .lt-sage .lt-profile-links,
+  .lt-sage .lt-profile-shortcuts { grid-template-columns: minmax(0, 1fr); }
+  .lt-sage :is(button, .lt-primary, .lt-icon, summary, .lt-setup-chip) { min-height: 2.75rem; }
+  .lt-sage :is(input:not([type=checkbox]), textarea, select) { font-size: 1rem; }
+  .lt-sage .lt-has-chat { padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom)); }
+  .lt-sage .lt-thread-head { gap: .5rem; }
+  .lt-sage .lt-thread-label { flex-basis: calc(100% - 7rem); }
+  .lt-sage .lt-thread-head .lt-row { width: 100%; }
+  .lt-sage .lt-setup-main { padding-block: 1rem max(1rem, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 25rem) {
+  .lt-sage .lt-setup-pair { grid-template-columns: minmax(0, 1fr); }
+  .lt-sage .lt-role-home-profile,
+  .lt-sage .lt-role-home .lt-role-home-widget { padding: 1rem; }
+  .lt-sage .lt-role-conversation-actions { grid-template-columns: minmax(0, 1fr); }
+  .lt-sage .lt-role-home-stats { gap: .5rem; }
+  .lt-sage .lt-role-home-memory { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lt-sage :is(button, a, summary, input, textarea, select) {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .lt-sage .lt-primary:active:not(:disabled) { transform: translateY(1px); }
+  .lt-sage .lt-tool-menu { animation: lt-sage-reveal 180ms ease-out both; }
+  .lt-sage .lt-setup-fields { animation: lt-sage-reveal 200ms ease-out both; }
+  .lt-sage .lt-role-home-qq-chevron { transition: rotate 180ms ease; }
+}
+
+@keyframes lt-sage-reveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 47.999rem) and (orientation: portrait) {
+  .lt-sage .lt-has-chat {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+  }
+
+  .lt-sage .lt-thread {
+    border: 0;
+    border-radius: 0;
+    background: var(--lt-feed-bg);
+    box-shadow: none;
+  }
+
+  .lt-sage .lt-thread-head {
+    position: relative;
+    z-index: 1;
+    flex-wrap: nowrap;
+    gap: .7rem;
+    min-height: 4rem;
+    padding: .45rem max(1rem, env(safe-area-inset-right)) .45rem max(1rem, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--lt-highlight);
+    background: var(--lt-header-glass);
+    backdrop-filter: blur(16px);
+  }
+
+  .lt-sage .lt-thread-head > .lt-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--lt-line);
+    border-radius: 50%;
+  }
+
+  .lt-sage .lt-thread-head .lt-avatar {
+    display: inline-grid;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .lt-sage .lt-thread-label {
+    flex-basis: auto;
+  }
+
+  .lt-sage .lt-thread-label h2 {
+    font-size: 1rem;
+  }
+
+  .lt-sage .lt-thread-more {
+    position: relative;
+    flex: none;
+  }
+
+  .lt-sage .lt-thread-more > summary {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid var(--lt-line);
+    border-radius: 50%;
+    background: var(--lt-control);
+    color: var(--lt-ink);
+    cursor: pointer;
+    font-size: 1.2rem;
+    list-style: none;
+  }
+
+  .lt-sage .lt-thread-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .lt-sage .lt-thread-more > div {
+    position: absolute;
+    z-index: 3;
+    inset: calc(100% + .4rem) 0 auto auto;
+    display: grid;
+    width: 8.5rem;
+    padding: .35rem;
+    border: 1px solid var(--lt-line);
+    border-radius: .9rem;
+    background: var(--lt-menu-glass);
+    box-shadow: var(--lt-menu-shadow);
+  }
+
+  .lt-sage .lt-thread-more a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: .65rem;
+    border-radius: .6rem;
+    color: var(--lt-ink);
+    text-decoration: none;
+  }
+
+  .lt-sage .lt-thread-more a:hover {
+    background: var(--lt-soft);
+  }
+
+  .lt-sage .lt-feed {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    background: transparent;
+  }
+
+  .lt-sage .lt-feed-inner {
+    min-height: 100%;
+    align-content: end;
+    gap: .8rem;
+    padding: 1.25rem max(1rem, env(safe-area-inset-right)) 1.15rem max(1rem, env(safe-area-inset-left));
+  }
+
+  .lt-sage .lt-feed-inner article {
+    gap: .65rem;
+  }
+
+  .lt-sage .lt-date-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: .25rem 0 .1rem;
+    color: var(--lt-muted);
+    font-size: .78rem;
+  }
+
+  .lt-sage .lt-date-divider span {
+    padding: .14rem .62rem;
+    border: 1px solid var(--lt-line);
+    border-radius: 99rem;
+    background: var(--lt-menu-glass);
+  }
+
+  .lt-sage .lt-timed-media {
+    display: grid;
+    gap: .5rem;
+  }
+
+  .lt-sage .lt-timed-media .lt-media-message {
+    align-items: flex-end;
+  }
+
+  .lt-sage .lt-message {
+    gap: .55rem;
+    align-items: flex-end;
+  }
+
+  .lt-sage .lt-message > .lt-avatar {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .lt-sage .lt-message p,
+  .lt-sage .lt-turn-error {
+    max-width: min(82%, 33rem);
+    padding: .66rem .86rem;
+    border: 1px solid var(--lt-highlight);
+    border-radius: 1.15rem 1.15rem 1.15rem .4rem;
+    background: var(--lt-bubble);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--lt-ink) 7%, transparent);
+    line-height: 1.65;
+  }
+
+  .lt-sage .lt-user p {
+    border-color: var(--lt-line);
+    border-radius: 1.15rem .4rem 1.15rem 1.15rem;
+    background: var(--lt-user-bubble);
+  }
+
+  .lt-sage .lt-compose-dock {
+    position: relative;
+    z-index: 1;
+    max-height: 48%;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--lt-highlight);
+    background: var(--lt-header-glass);
+    backdrop-filter: blur(16px);
+  }
+
+  .lt-sage .lt-compose-dock .lt-composer {
+    align-items: center;
+    gap: .35rem;
+    padding: .5rem max(.6rem, env(safe-area-inset-right)) .5rem max(.6rem, env(safe-area-inset-left));
+  }
+
+  .lt-sage .lt-composer .lt-tool-toggle,
+  .lt-sage .lt-composer .lt-composer-extra {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--lt-ink);
+    font-size: 1.12rem;
+  }
+
+  .lt-sage .lt-composer .lt-tool-toggle {
+    order: 4;
+    background: transparent;
+  }
+
+  .lt-sage .lt-composer .lt-composer-extra:first-child {
+    order: 0;
+  }
+
+  .lt-sage .lt-composer :is(textarea, .lt-voice-hold) {
+    order: 1;
+    flex: 1;
+  }
+
+  .lt-sage .lt-composer .lt-composer-extra:not(:first-child) {
+    order: 2;
+  }
+
+  .lt-sage .lt-composer .lt-tool-toggle {
+    order: 3;
+  }
+
+  .lt-sage .lt-composer .lt-primary {
+    order: 5;
+    width: 2.75rem;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .lt-sage .lt-composer .lt-primary .anticon + * {
+    display: none;
+  }
+
+  .lt-sage .lt-composer .lt-tool-toggle {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--lt-line);
+    border-radius: 50%;
+  }
+
+  .lt-sage .lt-composer textarea {
+    min-width: 0;
+    min-height: 2.75rem;
+    max-height: 7rem;
+    padding: .62rem .78rem;
+    border-radius: 1rem;
+  }
+
+  .lt-sage .lt-compose-dock .lt-composer-voice {
+    gap: .18rem;
+    margin: .18rem .65rem;
+    padding: .25rem .4rem;
+    border-top: 0;
+  }
+
+  .lt-sage .lt-composer .lt-primary {
+    min-height: 2.75rem;
+    padding-inline: .85rem;
+  }
+}

@@ -1,3 +1,4 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Card,
@@ -51,7 +52,7 @@ import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
 const { TextArea } = Input;
-const { Title, Paragraph, Text } = Typography;
+const { Paragraph, Text } = Typography;
 const { TabPane } = Tabs;
 
 const PromptEnhancerPage: React.FC = () => {
@@ -663,193 +664,16 @@ const PromptEnhancerPage: React.FC = () => {
   if (!config) return <div style={{ padding: 24 }}>加载中...</div>;
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title
-          level={2}
-          style={{ display: "flex", alignItems: "center", gap: 8 }}
-        >
-          <HighlightOutlined /> 提示词增强
-        </Title>
-        <Paragraph type="secondary" style={{ maxWidth: 960 }}>
-          完整的词库管理系统，支持分类管理、词条编辑和自定义预设配置。
-        </Paragraph>
-
-        <Row gutter={[16, 16]}>
-          {/* 左侧配置面板 */}
-          <Col span={8}>
-            {/* 基础设置 */}
-            <Card loading={loading.config}>
-              <Space
-                direction="vertical"
-                style={{ width: "100%" }}
-                size="middle"
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Text strong style={{ fontSize: 16 }}>
-                    启用增强
-                  </Text>
-                  <Switch
-                    checked={config.enabled}
-                    onChange={(v) => updateConfig({ enabled: v })}
-                  />
-                </div>
-
-                <div>
-                  <Text strong>当前预设</Text>
-                  <Select
-                    value={config.current_preset}
-                    style={{ width: "100%", marginTop: 8 }}
-                    onChange={handlePresetChange}
-                    options={presets.map((p) => ({
-                      value: p.name,
-                      label: (
-                        <div>
-                          <span>{p.description}</span>
-                          {p.name === config.current_preset && (
-                            <Tag color="blue" style={{ marginLeft: 8 }}>
-                              当前
-                            </Tag>
-                          )}
-                        </div>
-                      ),
-                    }))}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <div>
-                    <Text strong>允许编辑内置词库</Text>
-                    <Paragraph
-                      style={{ margin: "4px 0 0", fontSize: 12 }}
-                      type="secondary"
-                    >
-                      开启后可修改系统内置的词条
-                    </Paragraph>
-                  </div>
-                  <Switch
-                    checked={config.allow_edit_builtin || false}
-                    onChange={(v) => updateConfig({ allow_edit_builtin: v })}
-                  />
-                </div>
-
-                <Button
-                  icon={<ReloadOutlined />}
-                  onClick={reloadAll}
-                  loading={loading.config}
-                  block
-                >
-                  重载所有数据
-                </Button>
-              </Space>
-            </Card>
-
-            {/* 预设管理 */}
-            <Card
-              title={
-                <Space>
-                  <StarOutlined />
-                  预设管理
-                </Space>
-              }
-              extra={
-                <Button
-                  size="small"
-                  icon={<PlusOutlined />}
-                  onClick={() => {
-                    setEditingPreset(null);
-                    presetForm.resetFields();
-                    setPresetCategorySelection([]);
-                    setPresetPickOverrides({});
-                    presetForm.setFieldsValue({
-                      enabled: true,
-                      outfit_style: "random",
-                      scene_type: "random",
-                    });
-                    setPresetModalVisible(true);
-                  }}
-                >
-                  新建
-                </Button>
-              }
-              style={{ marginTop: 16 }}
-            >
-              <List
-                size="small"
-                dataSource={presets}
-                renderItem={(preset) => (
-                  <List.Item
-                    actions={[
-                      <Button
-                        size="small"
-                        icon={<EditOutlined />}
-                        onClick={() => {
-                          setEditingPreset(preset);
-                          setPresetCategorySelection(preset.categories || []);
-                          setPresetPickOverrides(
-                            preset.pick_count_overrides || {},
-                          );
-                          presetForm.setFieldsValue({
-                            ...preset,
-                            enabled: preset.enabled ?? true,
-                          });
-                          setPresetModalVisible(true);
-                        }}
-                      />,
-                      preset.name !== config.current_preset && (
-                        <Popconfirm
-                          title="确定删除这个预设吗？"
-                          onConfirm={() => handleDeletePreset(preset.name)}
-                        >
-                          <Button
-                            size="small"
-                            danger
-                            icon={<DeleteOutlined />}
-                          />
-                        </Popconfirm>
-                      ),
-                    ].filter(Boolean)}
-                  >
-                    <List.Item.Meta
-                      title={
-                        <Space>
-                          {preset.description}
-                          {preset.name === config.current_preset && (
-                            <Badge status="processing" text="当前" />
-                          )}
-                        </Space>
-                      }
-                      description={`穿搭: ${preset.outfit_style} | 场景: ${preset.scene_type}${
-                        preset.categories?.length
-                          ? ` | 抽取分类: ${preset.categories.length}`
-                          : ""
-                      }`}
-                    />
-                  </List.Item>
-                )}
-              />
-            </Card>
-          </Col>
-
-          {/* 右侧主要内容 */}
-          <Col span={16}>
-            <Tabs defaultActiveKey="categories">
+        <AdminPageHeader title={<><HighlightOutlined /> 提示词增强</>} actions={
+          <Button icon={<ReloadOutlined />} onClick={reloadAll} loading={loading.config}>重载所有数据</Button>
+        } />
+        <Tabs className="admin-workspace" defaultActiveKey="categories">
               {/* 分类管理标签页 */}
               <TabPane
                 tab={
@@ -1377,9 +1201,166 @@ const PromptEnhancerPage: React.FC = () => {
                   )}
                 </Card>
               </TabPane>
-            </Tabs>
-          </Col>
-        </Row>
+          <TabPane tab="设置与预设" key="settings">
+            <div className="admin-card-grid">
+            {/* 基础设置 */}
+            <Card loading={loading.config}>
+              <Space
+                direction="vertical"
+                style={{ width: "100%" }}
+                size="middle"
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text strong style={{ fontSize: 16 }}>
+                    启用增强
+                  </Text>
+                  <Switch
+                    checked={config.enabled}
+                    onChange={(v) => updateConfig({ enabled: v })}
+                  />
+                </div>
+
+                <div>
+                  <Text strong>当前预设</Text>
+                  <Select
+                    value={config.current_preset}
+                    style={{ width: "100%", marginTop: 8 }}
+                    onChange={handlePresetChange}
+                    options={presets.map((p) => ({
+                      value: p.name,
+                      label: (
+                        <div>
+                          <span>{p.description}</span>
+                          {p.name === config.current_preset && (
+                            <Tag color="blue" style={{ marginLeft: 8 }}>
+                              当前
+                            </Tag>
+                          )}
+                        </div>
+                      ),
+                    }))}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <div>
+                    <Text strong>允许编辑内置词库</Text>
+                    <Paragraph
+                      style={{ margin: "4px 0 0", fontSize: 12 }}
+                      type="secondary"
+                    >
+                      开启后可修改系统内置的词条
+                    </Paragraph>
+                  </div>
+                  <Switch
+                    checked={config.allow_edit_builtin || false}
+                    onChange={(v) => updateConfig({ allow_edit_builtin: v })}
+                  />
+                </div>
+
+              </Space>
+            </Card>
+
+            {/* 预设管理 */}
+            <Card
+              title={
+                <Space>
+                  <StarOutlined />
+                  预设管理
+                </Space>
+              }
+              extra={
+                <Button
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() => {
+                    setEditingPreset(null);
+                    presetForm.resetFields();
+                    setPresetCategorySelection([]);
+                    setPresetPickOverrides({});
+                    presetForm.setFieldsValue({
+                      enabled: true,
+                      outfit_style: "random",
+                      scene_type: "random",
+                    });
+                    setPresetModalVisible(true);
+                  }}
+                >
+                  新建
+                </Button>
+              }
+              style={{ marginTop: 16 }}
+            >
+              <List
+                size="small"
+                dataSource={presets}
+                renderItem={(preset) => (
+                  <List.Item
+                    actions={[
+                      <Button
+                        size="small"
+                        icon={<EditOutlined />}
+                        onClick={() => {
+                          setEditingPreset(preset);
+                          setPresetCategorySelection(preset.categories || []);
+                          setPresetPickOverrides(
+                            preset.pick_count_overrides || {},
+                          );
+                          presetForm.setFieldsValue({
+                            ...preset,
+                            enabled: preset.enabled ?? true,
+                          });
+                          setPresetModalVisible(true);
+                        }}
+                      />,
+                      preset.name !== config.current_preset && (
+                        <Popconfirm
+                          title="确定删除这个预设吗？"
+                          onConfirm={() => handleDeletePreset(preset.name)}
+                        >
+                          <Button
+                            size="small"
+                            danger
+                            icon={<DeleteOutlined />}
+                          />
+                        </Popconfirm>
+                      ),
+                    ].filter(Boolean)}
+                  >
+                    <List.Item.Meta
+                      title={
+                        <Space>
+                          {preset.description}
+                          {preset.name === config.current_preset && (
+                            <Badge status="processing" text="当前" />
+                          )}
+                        </Space>
+                      }
+                      description={`穿搭: ${preset.outfit_style} | 场景: ${preset.scene_type}${
+                        preset.categories?.length
+                          ? ` | 抽取分类: ${preset.categories.length}`
+                          : ""
+                      }`}
+                    />
+                  </List.Item>
+                )}
+              />
+            </Card>
+            </div>
+          </TabPane>
+        </Tabs>
 
         {/* 新建/编辑意图模态框 */}
         <Modal

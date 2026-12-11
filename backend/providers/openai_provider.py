@@ -40,6 +40,7 @@ class OpenAIProvider(BaseLLMProvider):
         self.max_tokens = self.config.get('max_tokens', provider_config.get('max_tokens', 2000))
         self.presence_penalty = self.config.get('presence_penalty', provider_config.get('presence_penalty', 0))
         self.frequency_penalty = self.config.get('frequency_penalty', provider_config.get('frequency_penalty', 0))
+        self.trust_env = self.config.get('trust_env', provider_config.get('trust_env', False)) is True
         
         # 超时配置
         timeout_config = self.config.get('timeout', {})
@@ -142,11 +143,13 @@ class OpenAIProvider(BaseLLMProvider):
             "model": kwargs.get('model', self.model),
             "messages": messages,
             "temperature": kwargs.get('temperature', self.temperature),
-            "max_tokens": kwargs.get('max_tokens', self.max_tokens),
             "presence_penalty": kwargs.get('presence_penalty', self.presence_penalty),
             "frequency_penalty": kwargs.get('frequency_penalty', self.frequency_penalty),
             "stream": kwargs.get('stream', False),
         }
+        max_tokens = kwargs.get("max_tokens", self.max_tokens)
+        if max_tokens is not None:
+            data["max_tokens"] = max_tokens
 
         passthrough_keys = (
             "top_p",
@@ -198,7 +201,7 @@ class OpenAIProvider(BaseLLMProvider):
 
         for attempt in range(max_retries):
             try:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with aiohttp.ClientSession(timeout=timeout, trust_env=self.trust_env) as session:
                     async with session.post(url, headers=self._get_headers(), json=data) as response:
                         if response.status == 200:
                             result = await self._read_response_json(response)
@@ -238,13 +241,14 @@ class OpenAIProvider(BaseLLMProvider):
         prompt_trace = kwargs.pop("prompt_trace", None)
 
         data = self._build_request_data(messages, stream=True, **kwargs)
-        record_payload(
-            self.provider_name,
-            data["model"],
-            messages,
-            {"stream": True},
-            prompt_trace=prompt_trace,
-        )
+        if self.config.get("trace_payload", True):
+            record_payload(
+                self.provider_name,
+                data["model"],
+                messages,
+                {"stream": True},
+                prompt_trace=prompt_trace,
+            )
 
         # 使用配置的超时设置
         timeout = ClientTimeout(
@@ -259,7 +263,7 @@ class OpenAIProvider(BaseLLMProvider):
 
         for attempt in range(max_retries):
             try:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with aiohttp.ClientSession(timeout=timeout, trust_env=self.trust_env) as session:
                     async with session.post(url, headers=self._get_headers(), json=data) as response:
                         if response.status == 200:
                             async for line in response.content:

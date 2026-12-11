@@ -17,11 +17,16 @@ export default defineConfig({
   },
   server: {
     port: frontendPort,
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     proxy: {
+      '/api/client/calls': {
+        target: apiTarget,
+        ws: true,
+        changeOrigin: false,
+      },
       '/api': {
         target: apiTarget,
-        changeOrigin: true,
+        changeOrigin: false,
       },
       '/ws': {
         target: wsTarget,

@@ -1,0 +1,138 @@
+.personality-layout .ant-layout-content {
+  min-width: 0;
+  padding: 24px;
+}
+
+.personality-workspace {
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--text-primary);
+  background: linear-gradient(160deg, var(--bg-glass), rgba(17, 24, 39, 0.9));
+  border: 1px solid var(--border-glass);
+  border-radius: 18px;
+  box-shadow: var(--shadow-glass);
+}
+
+.personality-toolbar,
+.personality-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.personality-toolbar {
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.personality-toolbar h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.personality-toolbar-controls {
+  min-width: 0;
+}
+
+.personality-companion-select {
+  width: 17rem;
+  max-width: 100%;
+}
+
+.personality-tabs > .ant-tabs-nav {
+  padding-inline: 24px;
+  margin-bottom: 0;
+}
+
+.personality-tabs .ant-tabs-tabpane {
+  padding: 24px;
+}
+
+.personality-editors,
+.personality-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.personality-limits {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.personality-limits .ant-input-number {
+  width: 100%;
+}
+
+.personality-tabs .ant-form-item-extra {
+  padding-top: 6px;
+}
+
+.personality-summary {
+  max-width: 36rem;
+  margin-bottom: 0;
+}
+
+.personality-tabs .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.personality-tabs .ant-table-cell .ant-btn-link {
+  max-width: 100%;
+  height: auto;
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.personality-empty,
+.personality-loading {
+  padding: 24px;
+  text-align: center;
+}
+
+.personality-load-error {
+  margin: 16px 24px 0;
+}
+
+@container (max-width: 880px) {
+  .personality-editors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 570px) {
+  .personality-toolbar,
+  .personality-tabs .ant-tabs-tabpane {
+    padding: 12px;
+  }
+
+  .personality-toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .personality-companion-select {
+    width: 100%;
+  }
+
+  .personality-tabs > .ant-tabs-nav {
+    padding-inline: 12px;
+  }
+
+  .personality-tabs .ant-tabs-tab + .ant-tabs-tab {
+    margin-inline-start: 10px;
+  }
+
+  .personality-load-error {
+    margin-inline: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .personality-layout .ant-layout-content {
+    padding: 8px;
+  }
+}

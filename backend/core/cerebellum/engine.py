@@ -6,7 +6,8 @@ import logging
 import random
 import time
 from collections import deque
-from datetime import datetime, time as dt_time, timedelta
+from collections.abc import Iterable
+from datetime import datetime, time as dt_time, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Deque, Dict, List, Optional
 from zoneinfo import ZoneInfo
@@ -252,6 +253,26 @@ class CerebellumEngine:
             "motivation_count": len(self.active_motivations),
         }
 
+    def interaction_emotion(self, messages: Iterable[tuple[datetime, str]]) -> str | None:
+        """Replay one character's recent interactions without touching the shared engine state."""
+        now = datetime.now(timezone.utc)
+        baselines = self._current_baselines(self._now())
+        intensities = dict(baselines)
+        previous_at = None
+        triggered = None
+        for created_at, message in messages:
+            if previous_at is not None:
+                self._decay_intensities(intensities, baselines, (created_at - previous_at).total_seconds())
+            valence, intensity = self.analyze_message(message)
+            triggered = self._apply_stimulus_to(intensities, ExternalStimulus(
+                stimulus_type="user_message", intensity=intensity, valence=valence,
+            )) or triggered
+            previous_at = created_at
+        if previous_at is None:
+            return None
+        self._decay_intensities(intensities, baselines, max(0.0, (now - previous_at).total_seconds()))
+        return self._dominant_from_intensities(intensities, triggered)
+
     def motivations_snapshot(self) -> List[Dict[str, Any]]:
         return [signal.to_dict() for signal in list(self.active_motivations)[-30:]]
 
@@ -351,15 +372,23 @@ class CerebellumEngine:
         return {emotion: clamp(baselines.get(emotion, DEFAULT_BASELINES[emotion])) for emotion in EMOTIONS}
 
     def _apply_decay(self, elapsed_seconds: float, baselines: Dict[str, float]):
+        self._decay_intensities(self.state.intensities, baselines, elapsed_seconds)
+
+    def _decay_intensities(self, intensities: Dict[str, float], baselines: Dict[str, float], elapsed_seconds: float):
         # 指数衰减：按经过的等效 Tick 数计算衰减因子，避免长间隔时线性过冲
         ticks_equivalent = elapsed_seconds / max(10, self.config.tick_interval)
         factor = 1.0 - (1.0 - self.config.decay_rate) ** ticks_equivalent
         factor = clamp(factor)
         for emotion in EMOTIONS:
-            current = self.state.intensities.get(emotion, baselines[emotion])
-            self.state.intensities[emotion] = clamp(current + (baselines[emotion] - current) * factor)
+            current = intensities.get(emotion, baselines[emotion])
+            intensities[emotion] = clamp(current + (baselines[emotion] - current) * factor)
 
     def _apply_stimulus(self, stimulus: ExternalStimulus):
+        triggered = self._apply_stimulus_to(self.state.intensities, stimulus)
+        if triggered:
+            self.state.last_triggered_emotion = triggered
+
+    def _apply_stimulus_to(self, intensities: Dict[str, float], stimulus: ExternalStimulus) -> str | None:
         step = clamp(stimulus.intensity) * self.config.max_stimulus_step
         valence = str(stimulus.valence or "neutral").lower()
         mapping: Dict[str, float] = {}
@@ -376,12 +405,11 @@ class CerebellumEngine:
         triggered = None
         strongest_delta = 0.0
         for emotion, delta in mapping.items():
-            self.state.intensities[emotion] = clamp(self.state.intensities.get(emotion, 0.0) + delta)
+            intensities[emotion] = clamp(intensities.get(emotion, 0.0) + delta)
             if delta >= strongest_delta:
                 triggered = emotion
                 strongest_delta = delta
-        if triggered:
-            self.state.last_triggered_emotion = triggered
+        return triggered
 
     def _apply_micro_wave(self, now: datetime):
         active = (self.config.circadian or {}).get("active") or {}

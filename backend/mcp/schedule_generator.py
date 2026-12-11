@@ -134,6 +134,26 @@ class DailyScheduleGenerator:
     #  公开接口
     # ------------------------------------------------------------------ #
 
+    async def generate_slots(self, today: date, name: str, persona: str, provider) -> List[Dict[str, Any]]:
+        prompt = self._build_prompt(today, {"persona_name": name, "persona_desc": persona})
+        options = self._build_generation_call_kwargs(provider, {})
+        options["max_tokens"] = None
+        retry_prompt = (
+            f"请为角色 {name} 生成 {today.isoformat()} 的作息。人设：{persona}\n"
+            '只返回 JSON 数组，每项包含 start、end、activity、desc，使用简短描述。'
+            '用 HH:MM 表示时间，从 00:00 开始，连续覆盖全天，最后在 24:00 结束。'
+        )
+        for instruction in (prompt, retry_prompt):
+            response = await invoke_provider_chat(provider, [{"role": "user", "content": instruction}], **options)
+            slots = self._parse_slots(response)
+            if slots and slots[-1]["start"] != "00:00" and slots[-1]["end"] == "00:00":
+                slots[-1]["end"] = "24:00"
+            if (slots and slots[0]["start"] == "00:00" and slots[-1]["end"] == "24:00"
+                    and all(slot["start"] < slot["end"] for slot in slots)
+                    and all(slot["end"] == following["start"] for slot, following in zip(slots, slots[1:]))):
+                return slots
+        return []
+
     async def generate_for_today(self, force: bool = False) -> bool:
         """
         生成今天的作息表。

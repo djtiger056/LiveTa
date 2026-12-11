@@ -1,0 +1,541 @@
+.admin-feature-layout > .site-layout,
+.admin-feature-layout > .site-layout > .ant-layout-content {
+  min-width: 0;
+}
+
+.admin-page.glass-page,
+.admin-page {
+  width: min(100%, 1360px);
+  min-width: 0;
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(16px, 2.6vw, 32px);
+  color: var(--text-primary);
+}
+
+.admin-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.admin-page-heading {
+  min-width: 0;
+}
+
+.admin-page-heading h1 {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.admin-page-heading h1 .anticon {
+  margin-inline-end: 5px;
+  color: var(--accent-cyan);
+}
+
+.admin-page-heading p {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+}
+
+.admin-page-actions,
+.admin-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-page-actions .ant-btn-primary {
+  border: 1px solid transparent;
+}
+
+.admin-page-actions .ant-btn-primary:hover {
+  transform: none;
+}
+
+.admin-workspace > .ant-tabs-nav,
+.cerebellum-tab-bar {
+  margin-bottom: 16px;
+  padding-inline: 12px;
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  background: var(--bg-glass);
+}
+
+.admin-page .ant-tabs-content-holder,
+.admin-page .ant-tabs-tabpane,
+.admin-page .ant-col {
+  min-width: 0;
+}
+
+.admin-page .ant-card {
+  min-width: 0;
+  border-color: var(--border-glass);
+}
+
+.admin-page .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-block: 8px;
+}
+
+.admin-page .ant-card-head-title {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-page .ant-card-extra {
+  max-width: 100%;
+}
+
+.admin-page .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.admin-page .ant-form-item-extra,
+.admin-page .ant-alert-description {
+  overflow-wrap: anywhere;
+}
+
+.admin-page .ant-table-content {
+  overflow-x: auto;
+}
+
+.admin-page .ant-table-content > table {
+  min-width: max-content;
+}
+
+.admin-page .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.admin-page .admin-compact-table .ant-table-content > table {
+  min-width: 0;
+}
+
+.admin-compact-table .admin-table-status {
+  width: 10rem;
+}
+
+.admin-compact-table .admin-table-actions {
+  width: 10rem;
+}
+
+.admin-compact-table .ant-table-cell {
+  vertical-align: top;
+}
+
+.admin-table-stack,
+.admin-table-action-group {
+  display: flex;
+  gap: 4px 8px;
+}
+
+.admin-table-stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.admin-table-action-group,
+.admin-compact-table .ant-pagination {
+  flex-wrap: wrap;
+}
+
+.admin-compact-table .admin-table-detail-trigger {
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+  text-align: start;
+  font-weight: 600;
+}
+
+.admin-table-detail-trigger > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-table-secondary,
+.admin-table-stack .admin-table-session-badge .ant-badge-status-text {
+  font-size: 12px;
+}
+
+.admin-table-session-badge .ant-badge-status-text > span {
+  white-space: nowrap;
+}
+
+.admin-table-stack .ant-tag {
+  max-width: 100%;
+  margin-inline-end: 0;
+  white-space: normal;
+}
+
+.admin-table-stack .ant-badge-status {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+}
+
+.admin-table-stack .ant-badge-status-dot {
+  flex-shrink: 0;
+}
+
+.admin-record-details {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.admin-record-details .ant-descriptions-item-label {
+  flex-shrink: 0;
+}
+
+.admin-record-confirm {
+  max-width: min(18rem, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .admin-compact-table .admin-table-status,
+  .admin-compact-table .admin-table-actions {
+    width: 7.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-compact-table .admin-table-status {
+    width: 4.25rem;
+  }
+
+  .admin-compact-table .admin-table-actions {
+    width: 5rem;
+  }
+
+  .admin-compact-table .ant-table.ant-table-small .ant-table-cell {
+    padding-inline: 4px;
+  }
+
+  .admin-table-stack .admin-table-session-badge .ant-badge-status-text {
+    margin-inline-start: 4px;
+  }
+
+  .admin-table-detail-trigger > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+.admin-form-panel {
+  max-width: 54rem;
+}
+
+.admin-stacked-panels {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-scoped-select {
+  width: min(100%, 26rem);
+}
+
+.admin-page .admin-context-card {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 767px) {
+  .admin-page.glass-page,
+  .admin-page {
+    padding: 12px 10px 20px;
+  }
+
+  .admin-page .ant-card-head,
+  .admin-page .ant-card-body {
+    padding-inline: 12px;
+  }
+
+  .admin-page .ant-card-extra {
+    margin-inline-start: 0;
+  }
+
+  .admin-page .ant-card-head-title,
+  .admin-page .ant-card-extra {
+    flex-basis: 100%;
+  }
+
+  .admin-page .ant-space:not(.ant-space-vertical) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+}
+
+.admin-table-tools {
+  margin-bottom: 12px;
+}
+
+.admin-list-card > .ant-card-head {
+  min-height: 48px;
+}
+
+.admin-context-bar,
+.admin-context-picker,
+.admin-context-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.admin-context-bar {
+  justify-content: space-between;
+}
+
+.admin-context-picker {
+  flex: 1 1 18rem;
+}
+
+.admin-context-picker .admin-scoped-select {
+  flex: 1 1 12rem;
+  max-width: 26rem;
+  min-width: 0;
+}
+
+.admin-context-summary {
+  gap: 4px 10px;
+  color: var(--text-secondary);
+}
+
+.admin-context-notice {
+  margin-top: 12px;
+}
+
+.admin-context-summary .ant-tag,
+.admin-page-actions .ant-tag {
+  margin-inline-end: 0;
+}
+
+.admin-test-grid {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-test-result {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+}
+
+.admin-test-preview {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 400px;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.admin-test-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-test-result > .ant-image {
+  max-width: 100%;
+}
+
+.admin-help-list {
+  margin-block: 0;
+  padding-inline-start: 1.25em;
+  line-height: 1.8;
+}
+
+.cerebellum-tab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-elevated);
+}
+
+.cerebellum-workspace > .cerebellum-tab-bar > .ant-tabs-nav {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.cerebellum-tab-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  padding-block: 4px;
+}
+
+@media (max-width: 580px) {
+  .cerebellum-tab-bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .cerebellum-workspace > .cerebellum-tab-bar > .ant-tabs-nav {
+    flex-basis: 100%;
+  }
+
+  .cerebellum-tab-bar .ant-tabs-tab + .ant-tabs-tab {
+    margin-inline-start: 12px;
+  }
+
+  .cerebellum-tab-actions {
+    padding-block: 0 8px;
+  }
+}
+
+.cerebellum-workspace .cerebellum-card,
+.cerebellum-workspace .cerebellum-stat {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px !important;
+}
+
+.cerebellum-workspace :is(.cerebellum-card-head, .cerebellum-emotion-label, .cerebellum-motivation-desc) {
+  color: var(--text-primary);
+}
+
+.cerebellum-workspace :is(.cerebellum-legend, .cerebellum-motivation-time) {
+  color: var(--text-secondary);
+}
+
+.cerebellum-workspace .cerebellum-ring-value {
+  fill: var(--text-primary);
+}
+
+.cerebellum-workspace :is(.cerebellum-axis-label, .cerebellum-ring-title) {
+  fill: var(--text-secondary);
+}
+
+.cerebellum-workspace .cerebellum-bar,
+.cerebellum-workspace .cerebellum-motivation-item {
+  background: var(--bg-primary);
+  border-color: var(--border-glass);
+}
+
+.cerebellum-workspace .cerebellum-overview {
+  margin-top: 16px;
+}
+
+.cerebellum-workspace .cerebellum-ring-wrap {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr));
+}
+
+.cerebellum-workspace .cerebellum-ring-wrap > svg {
+  max-width: 100%;
+  justify-self: center;
+}
+
+.cerebellum-workspace .ant-statistic-content {
+  font-size: clamp(16px, 2.2vw, 24px);
+}
+
+@media (min-width: 1200px) {
+  .admin-page.glass-page,
+  .admin-page {
+    padding: 24px 28px;
+  }
+
+  .admin-page-header {
+    min-height: 36px;
+  }
+
+  .admin-page-heading h1 {
+    font-size: 24px;
+  }
+
+  .admin-sticky-actions,
+  .admin-form-panel.admin-sticky-form > .ant-card-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg-elevated) !important;
+  }
+
+  .admin-page-header.admin-sticky-actions {
+    padding: 10px 16px;
+    border: 1px solid var(--border-glass-strong);
+    border-radius: 12px;
+  }
+
+  .admin-form-panel.admin-sticky-form > .ant-card-head {
+    border-radius: inherit;
+  }
+
+  .admin-page .ant-card-body {
+    padding: 16px 20px;
+  }
+
+  .admin-page .ant-card-small > .ant-card-body {
+    padding-block: 12px;
+  }
+
+  .admin-page .ant-form-item {
+    margin-bottom: 14px;
+    scroll-margin-top: 84px;
+  }
+
+  .admin-form-panel {
+    max-width: 64rem;
+  }
+
+  .admin-field-grid.ant-tabs-tabpane-active,
+  .admin-field-panel > .ant-card-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 20px;
+  }
+
+  .admin-field-grid > :not(.ant-form-item),
+  .admin-field-panel > .ant-card-body > :not(.ant-form-item),
+  :is(.admin-field-grid, .admin-field-panel > .ant-card-body) > .ant-form-item:has(textarea),
+  :is(.admin-field-grid, .admin-field-panel > .ant-card-body) > .admin-field-wide {
+    grid-column: 1 / -1;
+  }
+
+  .admin-test-grid {
+    grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr);
+  }
+
+  .admin-page .admin-emote-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+
+  .cerebellum-workspace .cerebellum-overview {
+    margin-top: 12px;
+  }
+}

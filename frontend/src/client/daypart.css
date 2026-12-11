@@ -1,0 +1,129 @@
+/* Time-of-day palette for every client page (sign-in, role home and the signed-in content pages).
+   Applies wherever a root carries data-daypart; the fixed .lt-scene layer behind the page uses it too. */
+:is(.lt, .lt-scene)[data-daypart] {
+  --dlg-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  --dlg-ease: cubic-bezier(.22, 1, .36, 1);
+  --dlg-stars: 0;
+  --lt-blur: 18px;
+}
+
+/* Three deep, saturated nights-and-twilights plus one bright day. */
+:is(.lt, .lt-scene):is([data-daypart=dawn], [data-daypart=dusk], [data-daypart=night]) {
+  --dlg-stars: 1;
+  --lt-card: #ffffff12; --lt-soft: #ffffff17; --lt-line: #ffffff26; --lt-highlight: #ffffff1f;
+  --lt-control: #ffffff0d; --lt-clock-track: #ffffff1f; --lt-error: #ffa3a3;
+  --dlg-bubble: #ffffff12; --dlg-bubble-line: #ffffff24; --dlg-glass: #ffffff10; --dlg-glass-line: #ffffff29;
+  --dlg-shadow: 0 18px 44px -20px #000000b3; --dlg-title-shadow: #0000008c; --dlg-ring-line: #ffffff3d; --dlg-inner: inset 0 1px #ffffff26;
+  color-scheme: dark;
+}
+:is(.lt, .lt-scene)[data-daypart=dawn] {
+  --dlg-sky: linear-gradient(180deg, #1a1033 0%, #2a1540 50%, #3b1c4a 100%);
+  --dlg-glow-a: #7b6cff; --dlg-glow-b: #ff7a9c; --dlg-glow-c: #ffb36b;
+  --dlg-aurora: linear-gradient(100deg, #ff7a9c, #ffb36b 45%, #b9a8ff);
+  --lt-ink: #fff4f0; --lt-muted: #dcc6da; --lt-accent: #ffa3b8; --lt-accent-hover: #ffbccb; --dlg-on-accent: #24102a;
+  --lt-surface-solid: #2a1640; --lt-emotion-bg: #ff8fa826; --lt-emotion-ink: #ffc2cf;
+  --lt-avatar-bg: #2f1a49; --lt-avatar-ink: #ffc2cf; --dlg-mark: #ff7a9c40; --dlg-sheet: #1d1236f2;
+}
+:is(.lt, .lt-scene)[data-daypart=dusk] {
+  --dlg-sky: linear-gradient(180deg, #1e0f24 0%, #341330 50%, #4a1a2c 100%);
+  --dlg-glow-a: #b23a9e; --dlg-glow-b: #ff5e5b; --dlg-glow-c: #ff9f1c;
+  --dlg-aurora: linear-gradient(100deg, #ffd0a0, #ffa89a 45%, #f3b0ec);
+  --lt-ink: #fff1e8; --lt-muted: #e3c6c4; --lt-accent: #ffb072; --lt-accent-hover: #ffc392; --dlg-on-accent: #2a0f1a;
+  --lt-surface-solid: #33142c; --lt-emotion-bg: #ffa25e26; --lt-emotion-ink: #ffcfa8;
+  --lt-avatar-bg: #3a1630; --lt-avatar-ink: #ffcfa8; --dlg-mark: #ff9f1c40; --dlg-sheet: #230f25f2;
+}
+:is(.lt, .lt-scene)[data-daypart=night] {
+  --dlg-sky: linear-gradient(180deg, #070a1a 0%, #0d1030 50%, #141a40 100%);
+  --dlg-glow-a: #5b4bff; --dlg-glow-b: #00e0c6; --dlg-glow-c: #ff4fa3;
+  --dlg-aurora: linear-gradient(100deg, #7cf2df, #8f84ff 48%, #ff7fbf);
+  --lt-ink: #f2f4ff; --lt-muted: #b8bddc; --lt-accent: #7cf2df; --lt-accent-hover: #a5f7ea; --dlg-on-accent: #04201c;
+  --lt-surface-solid: #10143a; --lt-emotion-bg: #7cf2df21; --lt-emotion-ink: #b5f8ed;
+  --lt-avatar-bg: #161b4a; --lt-avatar-ink: #b5f8ed; --dlg-mark: #5b4bff59; --dlg-sheet: #0b0e2af2;
+}
+:is(.lt, .lt-scene)[data-daypart=day] {
+  --dlg-sky: linear-gradient(180deg, #bcd9ff 0%, #e9ebff 55%, #e3ecff 100%);
+  --dlg-glow-a: #a9c8ff; --dlg-glow-b: #bfe6ff; --dlg-glow-c: #c4f1ee;
+  --dlg-aurora: linear-gradient(100deg, #0a8f88, #2949d8 50%, #a2557a);
+  --lt-ink: #141a3a; --lt-muted: #454d72; --lt-accent: #2949d8; --lt-accent-hover: #1f38ad; --dlg-on-accent: #fff;
+  --lt-card: #ffffffe6; --lt-soft: #ffffff80; --lt-line: #141a3a21; --lt-highlight: #ffffffb3;
+  --lt-control: #ffffff99; --lt-surface-solid: #fbfaff; --lt-clock-track: #141a3a1a;
+  --lt-error: #b0263b; --lt-emotion-bg: #2949d814; --lt-emotion-ink: #2949d8;
+  --lt-avatar-bg: #ffffff; --lt-avatar-ink: #2949d8; --dlg-mark: #4f7bff33;
+  --dlg-bubble: #ffffffa8; --dlg-bubble-line: #ffffffe6; --dlg-glass: #ffffff8c; --dlg-glass-line: #ffffffd9;
+  --dlg-sheet: #fbfaffF2; --dlg-shadow: 0 18px 40px -24px #1a2a6a59; --dlg-title-shadow: #ffffff99; --dlg-ring-line: #141a3a33; --dlg-inner: inset 0 1px #ffffff;
+  color-scheme: light;
+}
+
+body:has(.lt[data-daypart=dawn]) { background: #2a1540; }
+body:has(.lt[data-daypart=day]) { background: #e9ebff; }
+body:has(.lt[data-daypart=dusk]) { background: #341330; }
+body:has(.lt[data-daypart=night]) { background: #0d1030; }
+/* Tokens the signed-in pages need on top of the dialogue palette. Derived from the colours above. */
+:is(.lt, .lt-scene)[data-daypart] {
+  --lt-paper: var(--lt-surface-solid);
+  --lt-primary-bg: var(--lt-accent);
+  --lt-primary-ink: var(--dlg-on-accent);
+  --lt-primary-border: transparent;
+  --lt-primary-shadow: 0 8px 20px -12px var(--lt-accent);
+  --lt-pink: color-mix(in srgb, var(--lt-accent) 22%, transparent);
+  --lt-warn-bg: color-mix(in srgb, var(--lt-error) 16%, transparent);
+  --lt-warn-line: color-mix(in srgb, var(--lt-error) 42%, transparent);
+  --lt-warn-ink: var(--lt-error);
+  --lt-user-bubble: color-mix(in srgb, var(--lt-accent) 24%, var(--lt-surface-solid));
+  --lt-tone-green: #3fbf8f;
+  --lt-tone-rose: #f06a9a;
+  --lt-tone-gold: #e5a33a;
+  --scrollbar-thumb: color-mix(in srgb, var(--lt-ink) 28%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--lt-ink) 48%, transparent);
+}
+:is(.lt, .lt-scene):is([data-daypart=dawn], [data-daypart=dusk], [data-daypart=night]) {
+  /* Content pages hold more text than the home stage, so their glass is denser than --dlg-glass. */
+  --lt-glass: linear-gradient(140deg, color-mix(in srgb, var(--lt-surface-solid) 92%, transparent), color-mix(in srgb, var(--lt-surface-solid) 86%, transparent));
+  --lt-glass-shadow: inset 0 1px 0 #ffffff1f, 0 18px 44px -24px #000000b3;
+  --lt-header-glass: color-mix(in srgb, var(--lt-surface-solid) 62%, transparent);
+  --lt-menu-glass: color-mix(in srgb, var(--lt-surface-solid) 95%, transparent);
+  --lt-menu-shadow: inset 0 1px 0 #ffffff1f, 0 14px 32px -12px #000000b3;
+  --lt-control-shadow: inset 0 1px 2px #00000033;
+  --lt-feed-bg: color-mix(in srgb, var(--lt-surface-solid) 30%, transparent);
+  --lt-bubble: color-mix(in srgb, var(--lt-surface-solid) 90%, #fff 6%);
+  --lt-success: #8fe3b0;
+}
+:is(.lt, .lt-scene)[data-daypart=day] {
+  --lt-glass: linear-gradient(140deg, #ffffffdb, #f6f8ffc2);
+  --lt-glass-shadow: inset 0 1px 0 #fff, 0 14px 34px -22px #1a2a6a59;
+  --lt-header-glass: #ffffffa6;
+  --lt-menu-glass: #fbfcfff0;
+  --lt-menu-shadow: inset 0 1px 0 #fff, 0 12px 28px -12px #1a2a6a47;
+  --lt-control-shadow: inset 0 1px 3px #141a3a0d, 0 1px 0 #ffffffb8;
+  --lt-feed-bg: #ffffff33;
+  --lt-bubble: #ffffffeb;
+  --lt-success: #1d7a4a;
+}
+
+/* Every client page: palette ink and font, transparent frame so the shared sky shows through. */
+.lt[data-daypart] {
+  color: var(--lt-ink);
+  font-family: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.lt.lt-client-frame[data-daypart] { background: transparent; }
+
+/* Page titles share the serif and soft halo of the home stage. */
+.lt[data-daypart]:not(.lt-dialogue) :is(.lt-main, .lt-setup-main) h1 {
+  font: 500 clamp(1.75rem, 3vw, 2.25rem)/1.25 var(--dlg-serif);
+  letter-spacing: .02em;
+  text-shadow: 0 1px 14px var(--dlg-title-shadow);
+}
+.lt[data-daypart] :is(.lt-top, .lt-setup-bar) .lt-brand { font: 600 1.25rem/1 var(--dlg-serif); letter-spacing: 0; }
+
+.lt[data-daypart] :is(.lt-avatar-mountain, .lt-avatar-leaf) {
+  background: color-mix(in srgb, var(--lt-tone-green) 22%, var(--lt-surface-solid));
+  color: color-mix(in srgb, var(--lt-tone-green) 55%, var(--lt-ink));
+}
+.lt[data-daypart] .lt-avatar-flower {
+  background: color-mix(in srgb, var(--lt-tone-rose) 22%, var(--lt-surface-solid));
+  color: color-mix(in srgb, var(--lt-tone-rose) 55%, var(--lt-ink));
+}
+.lt[data-daypart] :is(.lt-avatar-star, .lt-avatar-cup) {
+  background: color-mix(in srgb, var(--lt-tone-gold) 22%, var(--lt-surface-solid));
+  color: color-mix(in srgb, var(--lt-tone-gold) 55%, var(--lt-ink));
+}

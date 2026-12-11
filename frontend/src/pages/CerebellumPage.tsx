@@ -1,6 +1,7 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
+  Tabs, Alert,
   Button,
   Card,
   Col,
@@ -24,7 +25,6 @@ import {
   HeartOutlined,
   ReloadOutlined,
   SaveOutlined,
-  SettingOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -38,7 +38,7 @@ import {
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { TextArea } = Input;
 const { Panel } = Collapse;
 
@@ -66,7 +66,7 @@ const CerebellumPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
   const [toggling, setToggling] = useState(false);
-  const [configVisible, setConfigVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
   const [configLoading, setConfigLoading] = useState(false);
   const [triggering, setTriggering] = useState(false);
   const [form] = Form.useForm();
@@ -215,12 +215,6 @@ const CerebellumPage: React.FC = () => {
   }, [engineMeta?.config]);
 
   useEffect(() => {
-    if (configVisible && engineMeta?.config) {
-      loadProactiveConfig();
-    }
-  }, [configVisible, engineMeta?.config]);
-
-  useEffect(() => {
     let ws: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let isMounted = true;
@@ -228,8 +222,10 @@ const CerebellumPage: React.FC = () => {
     const connect = () => {
       if (!isMounted) return;
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      const token = localStorage.getItem("token");
       ws = new WebSocket(
         `${protocol}://${window.location.host}/ws/cerebellum/stream`,
+        token ? [token] : [],
       );
       wsRef.current = ws;
 
@@ -360,22 +356,14 @@ const CerebellumPage: React.FC = () => {
   };
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="cerebellum-hero">
-          <div>
-            <Title level={3} style={{ margin: 0, color: "#102a43" }}>
-              情绪系统
-            </Title>
-            <Text style={{ color: "#486581" }}>
-              实时观察 AI 的情绪流动、行为动机与昼夜节律。
-            </Text>
-          </div>
-          <Space>
+        <AdminPageHeader title="情绪系统" actions={
+          <>
             <Switch
               checked={engineMeta?.enabled ?? false}
               loading={toggling}
@@ -399,12 +387,6 @@ const CerebellumPage: React.FC = () => {
               }}
             />
             <Button
-              icon={<SettingOutlined />}
-              onClick={() => setConfigVisible(!configVisible)}
-            >
-              {configVisible ? "隐藏配置" : "主动消息配置"}
-            </Button>
-            <Button
               icon={<ReloadOutlined />}
               onClick={loadAll}
               loading={loading}
@@ -417,233 +399,90 @@ const CerebellumPage: React.FC = () => {
             <Tag color={wsConnected ? "cyan" : "red"}>
               {wsConnected ? "实时连接" : "连接断开"}
             </Tag>
-          </Space>
-        </div>
+          </>
+        } />
 
         {!engineMeta?.enabled && (
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="admin-context-card"
             message="情绪系统未启用"
             description="启用后，情绪和动机将持续驱动主动消息。点击上方开关即可启用。"
           />
         )}
 
-        {configVisible && (
-          <Card
-            title="主动消息配置"
-            style={{ marginBottom: 16 }}
-            extra={
-              <Space>
-                <Button
-                  icon={<ThunderboltOutlined />}
-                  loading={triggering}
-                  onClick={handleTrigger}
-                >
-                  立即触发
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<SaveOutlined />}
-                  loading={configLoading}
-                  onClick={handleSaveConfig}
-                >
-                  保存配置
-                </Button>
-              </Space>
-            }
-          >
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-              message="这些配置用于情绪系统触发主动消息时的提示词和行为"
-              description="点击「立即触发」可以测试当前配置的效果，消息会发送到 Web 聊天页面"
-            />
-            <Form
-              form={form}
-              layout="vertical"
-              initialValues={{
-                proactive_enabled: false,
-                proactive_timezone: "Asia/Shanghai",
-                proactive_check_interval_seconds: 60,
-                default_prompt: "",
-                message_templates_text: "",
-                behavior_rules_enabled: true,
-                global_cooldown_seconds: 1800,
-                inactive_greeting_enabled: true,
-                inactive_after_seconds: 21600,
-                inactive_min_user_messages: 1,
-                follow_up_enabled: true,
-                follow_up_after_seconds: 900,
-                follow_up_min_user_messages: 1,
-                image_generation_enabled: false,
-                image_generation_max_per_day: 3,
-                targets_text: "[]",
-              }}
-            >
-              <Divider titlePlacement="left">总开关</Divider>
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Form.Item
-                    name="proactive_enabled"
-                    label="启用主动消息"
-                    valuePropName="checked"
+        <Tabs
+          className="admin-workspace cerebellum-workspace"
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          renderTabBar={(tabBarProps, DefaultTabBar) => (
+            <div className="cerebellum-tab-bar">
+              <DefaultTabBar {...tabBarProps} />
+              {activeTab === "settings" && (
+                <div className="cerebellum-tab-actions">
+                  <Button
+                    icon={<ThunderboltOutlined />}
+                    loading={triggering}
+                    onClick={handleTrigger}
                   >
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col span={9}>
-                  <Form.Item name="proactive_timezone" label="时区">
-                    <Input placeholder="Asia/Shanghai" allowClear />
-                  </Form.Item>
-                </Col>
-                <Col span={9}>
-                  <Form.Item
-                    name="proactive_check_interval_seconds"
-                    label="检查间隔(秒)"
+                    立即触发
+                  </Button>
+                  <Button
+                    type="primary"
+                    icon={<SaveOutlined />}
+                    loading={configLoading}
+                    onClick={handleSaveConfig}
                   >
-                    <InputNumber min={10} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="默认提示词"
-                    name="default_prompt"
-                    tooltip="当情绪系统触发主动消息时使用的基础提示词"
-                  >
-                    <TextArea
-                      rows={4}
-                      placeholder="例如：你突然想到他了，想发条消息给他..."
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="话术模板（每行一条）"
-                    name="message_templates_text"
-                    tooltip="可选的消息模板，系统会随机选择一条作为灵感参考"
-                  >
-                    <TextArea
-                      rows={4}
-                      placeholder="今天过得怎么样呀？&#10;想你了，在干嘛呢？&#10;有没有想我呀~"
-                    />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Divider titlePlacement="left">行为规则</Divider>
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Form.Item
-                    name="behavior_rules_enabled"
-                    label="启用规则"
-                    valuePropName="checked"
-                  >
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="global_cooldown_seconds"
-                    label="全局冷却(秒)"
-                  >
-                    <InputNumber min={0} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="inactive_greeting_enabled"
-                    label="不活跃问候"
-                    valuePropName="checked"
-                  >
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="inactive_after_seconds"
-                    label="不活跃阈值(秒)"
-                  >
-                    <InputNumber min={60} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Form.Item
-                    name="inactive_min_user_messages"
-                    label="最少用户消息"
-                  >
-                    <InputNumber min={1} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="follow_up_enabled"
-                    label="追踪回复"
-                    valuePropName="checked"
-                  >
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="follow_up_after_seconds"
-                    label="追踪阈值(秒)"
-                  >
-                    <InputNumber min={30} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    name="follow_up_min_user_messages"
-                    label="追踪最少消息"
-                  >
-                    <InputNumber min={1} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Form.Item
-                    label="启用主动生图"
-                    name="image_generation_enabled"
-                    valuePropName="checked"
-                    tooltip="允许AI在主动消息中生成图片"
-                  >
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col span={6}>
-                  <Form.Item
-                    label="每日生图上限"
-                    name="image_generation_max_per_day"
-                    tooltip="每天最多生成的图片数量"
-                  >
-                    <InputNumber min={0} max={10} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Divider titlePlacement="left">目标配置</Divider>
-              <Form.Item
-                label="目标列表(JSON)"
-                tooltip="兼容旧主动消息目标配置，建议保持原结构。"
-                name="targets_text"
-              >
-                <TextArea
-                  rows={6}
-                  placeholder='[{"channel":"qq_private","user_id":"123","session_id":"123"}]'
-                />
-              </Form.Item>
-            </Form>
-          </Card>
-        )}
-
-        <Row gutter={[16, 16]}>
-          <Col xs={24} lg={10}>
+                    保存配置
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        >
+          <Tabs.TabPane tab="实时概况" key="overview">
+            <Row gutter={[16, 16]}>
+              <Col xs={12} lg={6}>
+                <Card className="cerebellum-stat" size="small" bordered={false}>
+                  <Statistic
+                    title="Tick间隔"
+                    value={engineMeta?.config?.tick_interval || 0}
+                    suffix="秒"
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} lg={6}>
+                <Card className="cerebellum-stat" size="small" bordered={false}>
+                  <Statistic
+                    title="衰减速率"
+                    value={engineMeta?.config?.decay_rate || 0}
+                    precision={3}
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} lg={6}>
+                <Card className="cerebellum-stat" size="small" bordered={false}>
+                  <Statistic
+                    title="动机阈值"
+                    value={engineMeta?.config?.action_threshold || 0}
+                    precision={2}
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} lg={6}>
+                <Card className="cerebellum-stat" size="small" bordered={false}>
+                  <Statistic
+                    title="Tick耗时"
+                    value={state?.last_tick_duration_ms || 0}
+                    precision={2}
+                    suffix="ms"
+                  />
+                </Card>
+              </Col>
+            </Row>
+        <Row className="cerebellum-overview" gutter={[16, 16]}>
+          <Col xs={24} xl={12}>
             <Card className="cerebellum-card" bordered={false}>
               <div className="cerebellum-card-head">
                 <Space>
@@ -661,7 +500,7 @@ const CerebellumPage: React.FC = () => {
                     cy="110"
                     r="78"
                     fill="none"
-                    stroke="#e6eef5"
+                    stroke="var(--border-glass)"
                     strokeWidth="22"
                   />
                   {ringData.map((item) => (
@@ -725,46 +564,8 @@ const CerebellumPage: React.FC = () => {
             </Card>
           </Col>
 
-          <Col xs={24} lg={14}>
-            <Row gutter={[16, 16]}>
-              <Col xs={12} md={6}>
-                <Card className="cerebellum-stat" bordered={false}>
-                  <Statistic
-                    title="Tick间隔"
-                    value={engineMeta?.config?.tick_interval || 0}
-                    suffix="秒"
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} md={6}>
-                <Card className="cerebellum-stat" bordered={false}>
-                  <Statistic
-                    title="衰减速率"
-                    value={engineMeta?.config?.decay_rate || 0}
-                    precision={3}
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} md={6}>
-                <Card className="cerebellum-stat" bordered={false}>
-                  <Statistic
-                    title="动机阈值"
-                    value={engineMeta?.config?.action_threshold || 0}
-                    precision={2}
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} md={6}>
-                <Card className="cerebellum-stat" bordered={false}>
-                  <Statistic
-                    title="Tick耗时"
-                    value={state?.last_tick_duration_ms || 0}
-                    precision={2}
-                    suffix="ms"
-                  />
-                </Card>
-              </Col>
-            </Row>
+          <Col xs={24} xl={12}>
+
 
             <Card
               className="cerebellum-card"
@@ -863,12 +664,9 @@ const CerebellumPage: React.FC = () => {
             </Card>
           </Col>
         </Row>
-
-        <Card
-          className="cerebellum-card"
-          bordered={false}
-          style={{ marginTop: 16 }}
-        >
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="情绪趋势" key="trend">
+        <Card className="cerebellum-card" bordered={false}>
           <div className="cerebellum-card-head">
             <Space>
               <DashboardOutlined />
@@ -897,7 +695,7 @@ const CerebellumPage: React.FC = () => {
                         y1={y}
                         x2={chartWidth - 16}
                         y2={y}
-                        stroke="#d9e2ec"
+                        stroke="var(--border-glass)"
                         strokeDasharray="4 4"
                       />
                       <text x="4" y={y + 4} className="cerebellum-axis-label">
@@ -930,6 +728,198 @@ const CerebellumPage: React.FC = () => {
             </>
           )}
         </Card>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="主动消息配置" key="settings" forceRender>
+          <Card className="admin-form-panel">
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message="这些配置用于情绪系统触发主动消息时的提示词和行为"
+              description="点击「立即触发」可以测试当前配置的效果，消息会发送到 Web 聊天页面"
+            />
+            <Form
+              form={form}
+              layout="vertical"
+              initialValues={{
+                proactive_enabled: false,
+                proactive_timezone: "Asia/Shanghai",
+                proactive_check_interval_seconds: 60,
+                default_prompt: "",
+                message_templates_text: "",
+                behavior_rules_enabled: true,
+                global_cooldown_seconds: 1800,
+                inactive_greeting_enabled: true,
+                inactive_after_seconds: 21600,
+                inactive_min_user_messages: 1,
+                follow_up_enabled: true,
+                follow_up_after_seconds: 900,
+                follow_up_min_user_messages: 1,
+                image_generation_enabled: false,
+                image_generation_max_per_day: 3,
+                targets_text: "[]",
+              }}
+            >
+              <Divider titlePlacement="left">总开关</Divider>
+              <Row gutter={16}>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="proactive_enabled"
+                    label="启用主动消息"
+                    valuePropName="checked"
+                  >
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={9}>
+                  <Form.Item name="proactive_timezone" label="时区">
+                    <Input placeholder="Asia/Shanghai" allowClear />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={9}>
+                  <Form.Item
+                    name="proactive_check_interval_seconds"
+                    label="检查间隔(秒)"
+                  >
+                    <InputNumber min={10} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="默认提示词"
+                    name="default_prompt"
+                    tooltip="当情绪系统触发主动消息时使用的基础提示词"
+                  >
+                    <TextArea
+                      rows={4}
+                      placeholder="例如：你突然想到他了，想发条消息给他..."
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="话术模板（每行一条）"
+                    name="message_templates_text"
+                    tooltip="可选的消息模板，系统会随机选择一条作为灵感参考"
+                  >
+                    <TextArea
+                      rows={4}
+                      placeholder="今天过得怎么样呀？&#10;想你了，在干嘛呢？&#10;有没有想我呀~"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Divider titlePlacement="left">行为规则</Divider>
+              <Row gutter={16}>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="behavior_rules_enabled"
+                    label="启用规则"
+                    valuePropName="checked"
+                  >
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="global_cooldown_seconds"
+                    label="全局冷却(秒)"
+                  >
+                    <InputNumber min={0} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="inactive_greeting_enabled"
+                    label="不活跃问候"
+                    valuePropName="checked"
+                  >
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="inactive_after_seconds"
+                    label="不活跃阈值(秒)"
+                  >
+                    <InputNumber min={60} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="inactive_min_user_messages"
+                    label="最少用户消息"
+                  >
+                    <InputNumber min={1} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="follow_up_enabled"
+                    label="追踪回复"
+                    valuePropName="checked"
+                  >
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="follow_up_after_seconds"
+                    label="追踪阈值(秒)"
+                  >
+                    <InputNumber min={30} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    name="follow_up_min_user_messages"
+                    label="追踪最少消息"
+                  >
+                    <InputNumber min={1} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    label="启用主动生图"
+                    name="image_generation_enabled"
+                    valuePropName="checked"
+                    tooltip="允许AI在主动消息中生成图片"
+                  >
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item
+                    label="每日生图上限"
+                    name="image_generation_max_per_day"
+                    tooltip="每天最多生成的图片数量"
+                  >
+                    <InputNumber min={0} max={10} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Divider titlePlacement="left">目标配置</Divider>
+              <Form.Item
+                label="目标列表(JSON)"
+                tooltip="兼容旧主动消息目标配置，建议保持原结构。"
+                name="targets_text"
+              >
+                <TextArea
+                  rows={6}
+                  placeholder='[{"channel":"qq_private","user_id":"123","session_id":"123"}]'
+                />
+              </Form.Item>
+            </Form>
+          </Card>
+          </Tabs.TabPane>
+
+        </Tabs>
       </motion.div>
     </GlassPage>
   );

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 class TTSClient:
     """将文本切片合成为音频帧。"""
 
-    def __init__(self, bot: Bot, cfg: VoiceGatewayConfig):
+    def __init__(self, bot: Bot | None, cfg: VoiceGatewayConfig):
         self.bot = bot
         self.cfg = cfg
         self._clear_requested = False
@@ -197,6 +197,8 @@ class TTSClient:
                 break
 
     async def _synthesize_fallback(self, text: str, user_id: str, frame_bytes: int) -> AsyncGenerator[bytes, None]:
+        if self.bot is None:
+            return
         try:
             tts_manager = self.bot._get_user_tts_manager(user_id) or self.bot.tts_manager
             provider_name = type(getattr(tts_manager, "provider", None)).__name__ if tts_manager else "None"

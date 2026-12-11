@@ -1,6 +1,7 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useState, useEffect } from "react";
 import {
-  Card,
+  Tabs, Card,
   Form,
   Input,
   Switch,
@@ -30,7 +31,7 @@ import api from "@/services/api";
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 interface HermesConfig {
@@ -137,19 +138,22 @@ const AgentDelegatePage: React.FC = () => {
   };
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title level={2}>
-          <RocketOutlined /> Agent 委派配置
-        </Title>
+        <AdminPageHeader title={<><span aria-hidden="true"><RocketOutlined /></span> Agent 委派配置</>} actions={
+          <>
+            <Button icon={<ExperimentOutlined />} onClick={testConnection} loading={testLoading}>测试连接</Button>
+            <Button type="primary" onClick={form.submit} loading={loading}>保存配置</Button>
+          </>
+        } />
 
-        <Row gutter={[24, 24]}>
-          <Col span={16}>
-            <Card title="委派设置" loading={loading}>
+        <Tabs className="admin-workspace" defaultActiveKey="settings">
+          <Tabs.TabPane tab="配置" key="settings" forceRender>
+            <Card loading={loading} className="admin-form-panel">
               <Form
                 form={form}
                 layout="vertical"
@@ -190,7 +194,7 @@ const AgentDelegatePage: React.FC = () => {
                 <Divider>任务执行参数</Divider>
 
                 <Row gutter={16}>
-                  <Col span={8}>
+                  <Col xs={24} md={8}>
                     <Form.Item
                       name={["hermes", "timeout"]}
                       label="任务超时（秒）"
@@ -203,7 +207,7 @@ const AgentDelegatePage: React.FC = () => {
                       />
                     </Form.Item>
                   </Col>
-                  <Col span={8}>
+                  <Col xs={24} md={8}>
                     <Form.Item
                       name={["hermes", "poll_interval"]}
                       label="轮询间隔（秒）"
@@ -217,7 +221,7 @@ const AgentDelegatePage: React.FC = () => {
                       />
                     </Form.Item>
                   </Col>
-                  <Col span={8}>
+                  <Col xs={24} md={8}>
                     <Form.Item
                       name={["hermes", "max_concurrent_tasks"]}
                       label="最大并发任务数"
@@ -242,36 +246,15 @@ const AgentDelegatePage: React.FC = () => {
                     }
                   />
                 </Form.Item>
-
-                <Divider />
-                <Form.Item>
-                  <Space>
-                    <Button type="primary" htmlType="submit" loading={loading}>
-                      保存配置
-                    </Button>
-                    <Button
-                      icon={<ExperimentOutlined />}
-                      onClick={testConnection}
-                      loading={testLoading}
-                    >
-                      测试连接
-                    </Button>
-                    <Button
-                      icon={<SyncOutlined />}
-                      onClick={loadStatus}
-                      loading={statusLoading}
-                    >
-                      刷新状态
-                    </Button>
-                  </Space>
-                </Form.Item>
               </Form>
             </Card>
-          </Col>
-
-          <Col span={8}>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="运行状态" key="tools">
+            <div className="admin-card-grid">
             {/* 运行状态卡片 */}
-            <Card title="运行状态" loading={statusLoading}>
+            <Card title="运行状态" loading={statusLoading}
+                extra={<Button icon={<SyncOutlined />} onClick={loadStatus} loading={statusLoading}>刷新状态</Button>}>
+
               <Space direction="vertical" style={{ width: "100%" }}>
                 <div>
                   <Text strong>委派器状态：</Text>
@@ -352,8 +335,11 @@ const AgentDelegatePage: React.FC = () => {
               </Space>
             </Card>
 
-            {/* 功能说明卡片 */}
-            <Card title="功能说明" style={{ marginTop: "16px" }}>
+            </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="说明与部署" key="help">
+            <div className="admin-card-grid">
+            <Card title="功能说明">
               <Alert
                 message="Agent 委派系统"
                 description={
@@ -386,7 +372,7 @@ const AgentDelegatePage: React.FC = () => {
             </Card>
 
             {/* 部署提示 */}
-            <Card title="快速部署" style={{ marginTop: "16px" }}>
+            <Card title="快速部署">
               <Alert
                 message="Hermes 安装命令"
                 description={
@@ -417,8 +403,9 @@ const AgentDelegatePage: React.FC = () => {
                 showIcon
               />
             </Card>
-          </Col>
-        </Row>
+            </div>
+          </Tabs.TabPane>
+        </Tabs>
       </motion.div>
     </GlassPage>
   );

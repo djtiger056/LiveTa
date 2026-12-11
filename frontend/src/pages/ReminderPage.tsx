@@ -1,6 +1,7 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useState } from "react";
 import {
-  Card,
+  Tabs, Card,
   Form,
   Switch,
   Button,
@@ -10,6 +11,8 @@ import {
   message,
   Divider,
   Table,
+  Modal,
+  Descriptions,
   Tag,
   Typography,
   Alert,
@@ -20,13 +23,12 @@ import {
   SaveOutlined,
   ReloadOutlined,
   ClockCircleOutlined,
-  CheckOutlined,
-  StopOutlined,
 } from "@ant-design/icons";
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
+import api from "../services/api";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 type ReminderConfig = {
   enabled?: boolean;
@@ -55,6 +57,9 @@ type ReminderItem = {
   completed_at?: string;
 };
 
+const formatReminderTime = (value?: string) =>
+  value ? new Date(value).toLocaleString("zh-CN") : "-";
+
 const ReminderPage: React.FC = () => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -62,6 +67,8 @@ const ReminderPage: React.FC = () => {
   const [config, setConfig] = useState<ReminderConfig>({});
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detailReminder = reminders.find((reminder) => reminder.id === detailId);
 
   useEffect(() => {
     loadConfig();
@@ -71,8 +78,7 @@ const ReminderPage: React.FC = () => {
   const loadConfig = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/reminder/config");
-      const data = await response.json();
+      const { data } = await api.get("/reminder/config");
       if (data.success) {
         setConfig(data.config || {});
         form.setFieldsValue(data.config || {});
@@ -87,8 +93,7 @@ const ReminderPage: React.FC = () => {
   const loadReminders = async () => {
     try {
       setRemindersLoading(true);
-      const response = await fetch("/api/reminder/list?limit=100");
-      const data = await response.json();
+      const { data } = await api.get("/reminder/list?limit=100");
       if (data.success) {
         setReminders(data.data || []);
       }
@@ -102,12 +107,7 @@ const ReminderPage: React.FC = () => {
   const saveConfig = async (values: any) => {
     try {
       setLoading(true);
-      const response = await fetch("/api/reminder/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      const data = await response.json();
+      const { data } = await api.post("/reminder/config", values);
       if (data.success) {
         message.success("配置已保存");
         setConfig(data.config || {});
@@ -123,12 +123,7 @@ const ReminderPage: React.FC = () => {
 
   const handleReminderAction = async (reminderId: number, action: string) => {
     try {
-      const response = await fetch(`/api/reminder/${reminderId}/action`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const data = await response.json();
+      const { data } = await api.post(`/reminder/${reminderId}/action`, { action });
       if (data.success) {
         message.success(data.message);
         loadReminders();
@@ -142,46 +137,30 @@ const ReminderPage: React.FC = () => {
 
   const columns = [
     {
-      title: "ID",
-      dataIndex: "id",
-      key: "id",
-      width: 80,
-    },
-    {
-      title: "用户ID",
-      dataIndex: "user_id",
-      key: "user_id",
-      width: 120,
-    },
-    {
       title: "内容",
       dataIndex: "content",
       key: "content",
-      ellipsis: true,
-    },
-    {
-      title: "时间表达式",
-      dataIndex: "time_expression",
-      key: "time_expression",
-      width: 120,
-      render: (text: string) => text || "-",
-    },
-    {
-      title: "触发时间",
-      dataIndex: "trigger_time",
-      key: "trigger_time",
-      width: 180,
-      render: (text: string) => {
-        if (!text) return "-";
-        const date = new Date(text);
-        return date.toLocaleString("zh-CN");
-      },
+      render: (content: string, record: ReminderItem) => (
+        <div className="admin-table-stack">
+          <Button
+            type="link"
+            className="admin-table-detail-trigger"
+            aria-haspopup="dialog"
+            onClick={() => setDetailId(record.id)}
+          >
+            {content || "查看详情"}
+          </Button>
+          <Text type="secondary" className="admin-table-secondary">
+            触发于 {formatReminderTime(record.trigger_time)}
+          </Text>
+        </div>
+      ),
     },
     {
       title: "状态",
       dataIndex: "status",
       key: "status",
-      width: 100,
+      className: "admin-table-status",
       render: (status: string) => {
         const statusMap: Record<string, { color: string; text: string }> = {
           pending: { color: "orange", text: "待处理" },
@@ -193,46 +172,22 @@ const ReminderPage: React.FC = () => {
       },
     },
     {
-      title: "创建时间",
-      dataIndex: "created_at",
-      key: "created_at",
-      width: 180,
-      render: (text: string) => {
-        if (!text) return "-";
-        const date = new Date(text);
-        return date.toLocaleString("zh-CN");
-      },
-    },
-    {
       title: "操作",
       key: "action",
-      width: 150,
-      render: (_: any, record: ReminderItem) => (
-        <Space size="small">
-          {record.status === "pending" && (
-            <>
-              <Button
-                type="link"
-                size="small"
-                icon={<CheckOutlined />}
-                onClick={() => handleReminderAction(record.id, "complete")}
-              >
-                完成
-              </Button>
-              <Button
-                type="link"
-                size="small"
-                danger
-                icon={<StopOutlined />}
-                onClick={() => handleReminderAction(record.id, "cancel")}
-              >
-                取消
-              </Button>
-            </>
-          )}
-          {record.status !== "pending" && <Text type="secondary">无操作</Text>}
-        </Space>
-      ),
+      className: "admin-table-actions",
+      render: (_: unknown, record: ReminderItem) =>
+        record.status === "pending" ? (
+          <div className="admin-table-action-group">
+            <Button size="small" onClick={() => handleReminderAction(record.id, "complete")}>
+              完成
+            </Button>
+            <Button size="small" danger onClick={() => handleReminderAction(record.id, "cancel")}>
+              取消
+            </Button>
+          </div>
+        ) : (
+          <Text type="secondary">无操作</Text>
+        ),
     },
   ];
 
@@ -242,16 +197,83 @@ const ReminderPage: React.FC = () => {
   });
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title level={2}>
-          <ClockCircleOutlined /> 待办事项配置
-        </Title>
-
+        <AdminPageHeader title={<><ClockCircleOutlined /> 待办事项</>} />
+        <Tabs className="admin-workspace" defaultActiveKey="list">
+          <Tabs.TabPane tab="待办列表" key="list">
+        <Card className="admin-list-card" title={
+          <div className="admin-page-actions">
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                style={{ width: 120 }}
+              >
+                <Select.Option value="all">全部</Select.Option>
+                <Select.Option value="pending">待处理</Select.Option>
+                <Select.Option value="completed">已完成</Select.Option>
+                <Select.Option value="cancelled">已取消</Select.Option>
+              </Select>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={loadReminders}
+                loading={remindersLoading}
+              >
+                刷新
+              </Button>
+          </div>
+        }>
+          <Table
+            className="admin-compact-table"
+            size="small"
+            tableLayout="fixed"
+            columns={columns}
+            dataSource={filteredReminders}
+            rowKey="id"
+            loading={remindersLoading}
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showTotal: (total) => `共 ${total} 条`,
+            }}
+          />
+        </Card>
+        <Modal
+          title="待办详情"
+          open={Boolean(detailReminder)}
+          onCancel={() => setDetailId(null)}
+          footer={null}
+        >
+          {detailReminder && (
+            <Descriptions
+              className="admin-record-details"
+              column={1}
+              size="small"
+              items={[
+                { key: "content", label: "内容", children: detailReminder.content || "-" },
+                { key: "id", label: "ID", children: detailReminder.id },
+                { key: "user", label: "用户ID", children: detailReminder.user_id || "-" },
+                {
+                  key: "expression",
+                  label: "时间表达式",
+                  children: detailReminder.time_expression || "-",
+                },
+                {
+                  key: "created",
+                  label: "创建时间",
+                  children: formatReminderTime(detailReminder.created_at),
+                },
+              ]}
+            />
+          )}
+        </Modal>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="提醒设置" key="settings" forceRender>
+            <div className="admin-form-panel">
         <Alert
           message="待办事项功能说明"
           description="AI会自动检测用户的提醒指令（如'晚点叫我起床'），创建待办事项，并在指定时间主动发送提醒消息。用户回复后，待办事项会自动标记为已完成。"
@@ -260,7 +282,7 @@ const ReminderPage: React.FC = () => {
           style={{ marginBottom: "24px" }}
         />
 
-        <Card title="基本配置" style={{ marginBottom: "24px" }}>
+        <Card>
           <Form
             form={form}
             layout="vertical"
@@ -268,7 +290,7 @@ const ReminderPage: React.FC = () => {
             initialValues={config}
           >
             <Row gutter={16}>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 <Form.Item
                   label="启用待办事项功能"
                   name="enabled"
@@ -277,7 +299,7 @@ const ReminderPage: React.FC = () => {
                   <Switch />
                 </Form.Item>
               </Col>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 <Form.Item label="时区" name="timezone">
                   <Select>
                     <Select.Option value="Asia/Shanghai">
@@ -296,7 +318,7 @@ const ReminderPage: React.FC = () => {
                   </Select>
                 </Form.Item>
               </Col>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 <Form.Item
                   label="自动检测意图"
                   name="auto_detect"
@@ -309,7 +331,7 @@ const ReminderPage: React.FC = () => {
             </Row>
 
             <Row gutter={16}>
-              <Col span={12}>
+              <Col xs={24} md={12}>
                 <Form.Item
                   label="默认延迟时间（分钟）"
                   name="default_delay_minutes"
@@ -337,44 +359,9 @@ const ReminderPage: React.FC = () => {
             </Form.Item>
           </Form>
         </Card>
-
-        <Card
-          title={
-            <Space>
-              <span>待办事项列表</span>
-              <Select
-                value={statusFilter}
-                onChange={setStatusFilter}
-                style={{ width: 120 }}
-              >
-                <Select.Option value="all">全部</Select.Option>
-                <Select.Option value="pending">待处理</Select.Option>
-                <Select.Option value="completed">已完成</Select.Option>
-                <Select.Option value="cancelled">已取消</Select.Option>
-              </Select>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={loadReminders}
-                loading={remindersLoading}
-              >
-                刷新
-              </Button>
-            </Space>
-          }
-        >
-          <Table
-            columns={columns}
-            dataSource={filteredReminders}
-            rowKey="id"
-            loading={remindersLoading}
-            pagination={{
-              pageSize: 10,
-              showSizeChanger: true,
-              showTotal: (total) => `共 ${total} 条`,
-            }}
-            scroll={{ x: 1200 }}
-          />
-        </Card>
+            </div>
+          </Tabs.TabPane>
+        </Tabs>
       </motion.div>
     </GlassPage>
   );

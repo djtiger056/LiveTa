@@ -6,6 +6,9 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from backend.client.auth import is_loopback
+from backend.personal_auth import decode_personal_token, is_ui_auth_enabled
+
 from ..core.cerebellum import CerebellumEngine, ExternalStimulus
 
 router = APIRouter(tags=["cerebellum"])
@@ -129,6 +132,10 @@ async def submit_stimulus(req: StimulusRequest):
 
 @router.websocket("/ws/cerebellum/stream")
 async def cerebellum_stream(websocket: WebSocket):
+    token = next(iter(websocket.scope.get("subprotocols", ())), "")
+    if not is_loopback(websocket) or (is_ui_auth_enabled() and not decode_personal_token(token)):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     engine = get_engine()
     queue = await engine.subscribe()

@@ -6,6 +6,27 @@
 
 一个基于 FastAPI + React 的 AI 伴侣聊天系统，集成语音通话、视频生成、图像生成、视觉识别、情绪引擎、三层记忆架构、多用户管理等功能，提供完整的虚拟伴侣体验。支持多平台部署（林语 IM、QQ、控制台、Web），可扩展的插件架构。
 
+## Web 聊天客户端
+
+客户端入口为 `/app/`。邮箱验证后可使用官方角色或创建私人角色，管理独立会话、角色记忆和待办事项。每个已验证账号默认每天有 30 次免费聊天额度，按北京时间零点重置。模型沿用现有的全局 LLM 配置。
+
+会话内可发图识别、录音转写、朗读回复、生成图片和视频、发送表情及发起实时语音通话。各能力使用后台对应的服务配置。每个账号每天另有 20 次图片识别、20 次转写、20 次朗读、5 次生图、1 次生视频、2 次通话和 3 次作息生成额度。每次通话最多 5 分钟。需要麦克风的功能通过 HTTPS 或本机地址访问。
+
+待办可设置提醒时间。主动问候可为一个会话设置时间，启用后每天最多投递一条。提醒和问候会保存在站内收件箱。浏览器通知需要用户授权且页面保持打开。
+
+Windows 本机使用下列命令构建和运行，在浏览器打开 `http://127.0.0.1:8003/app/`。
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd --prefix frontend run build
+$env:LIVETA_CLIENT_MAIL_MODE = "outbox"
+.\venv\Scripts\python.exe -m backend.main
+```
+
+本机模式把注册验证邮件与重置邮件写入 `data/web_client/mail/`。打开相应的 `.eml` 文件后，在浏览器访问邮件中的一次性链接。客户端数据库默认位于 `data/web_client/client.db`，也可通过 `LIVETA_CLIENT_DB` 指定。
+
+公网环境需使用 HTTPS，在后端设置 `LIVETA_CLIENT_ORIGIN`（含协议的站点地址）、`LIVETA_SMTP_HOST`、`LIVETA_SMTP_PORT`（默认 465）、`LIVETA_SMTP_FROM` 及 SMTP 所需的 `LIVETA_SMTP_USER` 和 `LIVETA_SMTP_PASSWORD`。参考 `deploy/nginx.ta.conf` 在同一站点对外提供 `/app/` 和 `/api/client/`，将反向代理配置用于 HTTPS 站点。后端和管理入口通过本机访问。
+
 ## 核心特性
 
 ### 智能对话

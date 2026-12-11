@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import mimetypes
 import random
 from dataclasses import dataclass
@@ -119,6 +120,22 @@ class EmoteManager:
                 }
             )
         return info
+
+    def public_catalog(self, limit: int = 80) -> Dict[str, Tuple[str, Path]]:
+        catalog = {}
+        for category in self.config.categories:
+            if not category.enabled:
+                continue
+            for path in self._category_files.get(category.name, []):
+                resolved = path.resolve()
+                if (not resolved.is_relative_to(self._category_paths[category.name]) or
+                        resolved.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}):
+                    continue
+                key = hashlib.sha256(f"{category.name}\0{path.name}".encode()).hexdigest()[:32]
+                catalog[key] = (category.name, resolved)
+                if len(catalog) >= limit:
+                    return catalog
+        return catalog
 
     def update_config(self, new_config: EmoteConfig):
         """更新配置并刷新扫描"""

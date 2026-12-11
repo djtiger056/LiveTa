@@ -1,0 +1,120 @@
+.accounts-layout .ant-layout-content {
+  min-width: 0;
+  padding: 24px;
+}
+
+.accounts-workspace {
+  min-width: 0;
+  color: var(--text-primary);
+  background: linear-gradient(160deg, var(--bg-glass), rgba(17, 24, 39, 0.9));
+  border: 1px solid var(--border-glass);
+  border-radius: 18px;
+  box-shadow: var(--shadow-glass);
+}
+
+.accounts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.accounts-toolbar h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.accounts-tabs > .ant-tabs-nav {
+  padding-inline: 24px;
+  margin-bottom: 0;
+}
+
+.accounts-tabs .ant-tabs-tabpane {
+  padding: 16px 24px 24px;
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table-thead > tr > th {
+  color: var(--text-secondary);
+  background: #1b2230;
+  border-color: var(--border-glass);
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-color: var(--border-glass);
+  overflow-wrap: anywhere;
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table-tbody > tr > .accounts-action-column {
+  background: var(--bg-secondary);
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table-tbody > tr:hover > .accounts-action-column {
+  background: #1b2230;
+}
+
+.accounts-tabs .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder:hover > td,
+.accounts-tabs .ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder > td {
+  padding-block: 16px;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.accounts-tabs .ant-empty {
+  margin: 12px 0;
+}
+
+@media (min-width: 1200px) {
+  .accounts-layout .ant-layout-content {
+    padding: 24px 28px;
+  }
+
+  .accounts-workspace {
+    max-width: 1304px;
+    margin-inline: auto;
+  }
+
+  .accounts-toolbar {
+    min-height: 56px;
+    padding: 10px 20px;
+  }
+
+  .accounts-toolbar h1 {
+    font-size: 24px;
+  }
+
+  .accounts-tabs > .ant-tabs-nav {
+    padding-inline: 20px;
+  }
+
+  .accounts-tabs .ant-tabs-tabpane {
+    padding: 12px 20px 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .accounts-layout .ant-layout-content {
+    padding: 8px;
+  }
+
+  .accounts-toolbar,
+  .accounts-tabs .ant-tabs-tabpane {
+    padding: 12px;
+  }
+
+  .accounts-tabs > .ant-tabs-nav {
+    padding-inline: 12px;
+  }
+
+  .accounts-tabs .ant-tabs-tab + .ant-tabs-tab {
+    margin-inline-start: 16px;
+  }
+}

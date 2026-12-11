@@ -1,6 +1,7 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useState } from "react";
 import {
-  Card,
+  Tabs, Card,
   Switch,
   Input,
   InputNumber,
@@ -12,7 +13,6 @@ import {
   Slider,
   Row,
   Col,
-  Divider,
   Modal,
   Alert,
 } from "antd";
@@ -28,7 +28,7 @@ import { EmoteCategory, EmoteConfig, EmoteCategoryInfo } from "@/types";
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 const createEmptyCategory = (): EmoteCategory => ({
   name: "",
@@ -244,99 +244,27 @@ const EmotePage: React.FC = () => {
     categoryInfo.find((item) => item.name === name);
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <GlassCard loading={loading}>
-          <Title level={4}>表情包发送</Title>
-          <Paragraph>
-            发送概率、语境关键词驱动的自动表情包。请将表情文件放在
-            <Text code>{config.base_path || "data/emotes"}</Text>
-            下按分类创建子文件夹，前端管理关键词、开关和权重即可。
-          </Paragraph>
+        <AdminPageHeader title="表情包管理" actions={
+          <Button type="primary" icon={<SaveOutlined />} loading={saving} disabled={loading} onClick={handleSave}>保存配置</Button>
+        } />
+        <Tabs className="admin-workspace" defaultActiveKey="categories">
+          <Tabs.TabPane tab="表情分类" key="categories">
+            <div className="admin-table-tools">
 
-          <Row gutter={16}>
-            <Col span={12}>
-              <Space
-                direction="vertical"
-                size="middle"
-                style={{ width: "100%" }}
-              >
-                <div>
-                  <Space size="middle">
-                    <Text strong>启用自动表情包</Text>
-                    <Switch
-                      checked={config.enabled}
-                      onChange={(checked) =>
-                        setConfig((prev) => ({ ...prev, enabled: checked }))
-                      }
-                    />
-                  </Space>
-                </div>
-                <div>
-                  <Text strong>单轮发送概率</Text>
-                  <Slider
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={config.send_probability}
-                    onChange={(value) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        send_probability: Number(value),
-                      }))
-                    }
-                  />
-                  <InputNumber
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={config.send_probability}
-                    onChange={(value) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        send_probability: Number(value || 0),
-                      }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Text strong>单条最多附带</Text>
-                  <InputNumber
-                    min={1}
-                    value={config.max_per_message}
-                    onChange={(value) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        max_per_message: Number(value || 1),
-                      }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Text strong>表情包根目录</Text>
-                  <Input
-                    value={config.base_path}
-                    onChange={(e) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        base_path: e.target.value,
-                      }))
-                    }
-                  />
-                  <Text
-                    type="secondary"
-                    style={{ display: "block", marginTop: 4 }}
-                  >
-                    默认存放在项目根目录下的{" "}
-                    <Text code>data/emotes/&lt;分类名&gt;</Text>
-                  </Text>
-                </div>
-                <div>
-                  <Space size="small">
+            <Button
+              type="dashed"
+              icon={<PlusOutlined />}
+              onClick={handleAddCategory}
+              disabled={loading}
+            >
+              新增分类
+            </Button>
                     <Button icon={<ReloadOutlined />} onClick={handleReload}>
                       重新扫描目录
                     </Button>
@@ -349,51 +277,9 @@ const EmotePage: React.FC = () => {
                     >
                       从文件夹导入
                     </Button>
-                    <Button
-                      type="primary"
-                      icon={<SaveOutlined />}
-                      loading={saving}
-                      onClick={handleSave}
-                    >
-                      保存配置
-                    </Button>
-                  </Space>
-                </div>
-              </Space>
-            </Col>
-            <Col span={12}>
-              <Card size="small" title="使用说明">
-                <ul style={{ paddingLeft: 20 }}>
-                  <li>
-                    在根目录创建分类文件夹，例如 <Text code>happy</Text>、
-                    <Text code>sad</Text>。
-                  </li>
-                  <li>
-                    同名分类将读取{" "}
-                    <Text code>{config.file_extensions?.join(", ")}</Text>{" "}
-                    等后缀的图片/GIF。
-                  </li>
-                  <li>
-                    在此页面维护关键词和开关，命中关键词优先，未命中按权重随机。
-                  </li>
-                  <li>当前可用分类会显示文件数，方便检查是否放置成功。</li>
-                </ul>
-              </Card>
-            </Col>
-          </Row>
+            </div>
 
-          <Divider />
-          <Space style={{ marginBottom: 12 }}>
-            <Button
-              type="dashed"
-              icon={<PlusOutlined />}
-              onClick={handleAddCategory}
-            >
-              新增分类
-            </Button>
-          </Space>
-
-          <Space direction="vertical" style={{ width: "100%" }} size="middle">
+          <div className="admin-card-grid admin-emote-grid">
             {(config.categories || []).map((cat, index) => {
               const stat = getCategoryStat(cat.name);
               return (
@@ -502,7 +388,119 @@ const EmotePage: React.FC = () => {
                 </Card>
               );
             })}
-          </Space>
+          </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="发送设置" key="settings">
+            <GlassCard loading={loading}>
+          <Paragraph>
+            发送概率、语境关键词驱动的自动表情包。请将表情文件放在
+            <Text code>{config.base_path || "data/emotes"}</Text>
+            下按分类创建子文件夹，前端管理关键词、开关和权重即可。
+          </Paragraph>
+
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Space
+                direction="vertical"
+                size="middle"
+                style={{ width: "100%" }}
+              >
+                <div>
+                  <Space size="middle">
+                    <Text strong>启用自动表情包</Text>
+                    <Switch
+                      checked={config.enabled}
+                      onChange={(checked) =>
+                        setConfig((prev) => ({ ...prev, enabled: checked }))
+                      }
+                    />
+                  </Space>
+                </div>
+                <div>
+                  <Text strong>单轮发送概率</Text>
+                  <Slider
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={config.send_probability}
+                    onChange={(value) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        send_probability: Number(value),
+                      }))
+                    }
+                  />
+                  <InputNumber
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={config.send_probability}
+                    onChange={(value) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        send_probability: Number(value || 0),
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Text strong>单条最多附带</Text>
+                  <InputNumber
+                    min={1}
+                    value={config.max_per_message}
+                    onChange={(value) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        max_per_message: Number(value || 1),
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Text strong>表情包根目录</Text>
+                  <Input
+                    value={config.base_path}
+                    onChange={(e) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        base_path: e.target.value,
+                      }))
+                    }
+                  />
+                  <Text
+                    type="secondary"
+                    style={{ display: "block", marginTop: 4 }}
+                  >
+                    默认存放在项目根目录下的{" "}
+                    <Text code>data/emotes/&lt;分类名&gt;</Text>
+                  </Text>
+                </div>
+              </Space>
+            </Col>
+            <Col xs={24} md={12}>
+              <Card size="small" title="使用说明">
+                <ul style={{ paddingLeft: 20 }}>
+                  <li>
+                    在根目录创建分类文件夹，例如 <Text code>happy</Text>、
+                    <Text code>sad</Text>。
+                  </li>
+                  <li>
+                    同名分类将读取{" "}
+                    <Text code>{config.file_extensions?.join(", ")}</Text>{" "}
+                    等后缀的图片/GIF。
+                  </li>
+                  <li>
+                    在此页面维护关键词和开关，命中关键词优先，未命中按权重随机。
+                  </li>
+                  <li>当前可用分类会显示文件数，方便检查是否放置成功。</li>
+                </ul>
+              </Card>
+            </Col>
+          </Row>
+
+            </GlassCard>
+          </Tabs.TabPane>
+        </Tabs>
 
           {/* 扫描文件夹弹窗 */}
           <Modal
@@ -590,7 +588,6 @@ const EmotePage: React.FC = () => {
               )}
             </Space>
           </Modal>
-        </GlassCard>
       </motion.div>
     </GlassPage>
   );

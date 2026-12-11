@@ -31,6 +31,8 @@ def test_top_level_llm_fields_override_provider_defaults():
     assert provider.model == "user-model"
     assert provider.temperature == 0.4
     assert provider.max_tokens == 321
+    assert provider._build_request_data([])["max_tokens"] == 321
+    assert "max_tokens" not in provider._build_request_data([], max_tokens=None)
 
 
 def test_provider_nested_config_is_fallback_when_top_level_empty():

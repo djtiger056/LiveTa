@@ -1,8 +1,8 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useState } from 'react'
-import { Alert, Button, Form, Input, message, Radio, Space, Spin, Typography } from 'antd'
+import { Card, Alert, Button, Form, Input, message, Radio, Space, Spin, Typography } from 'antd'
 import { ReloadOutlined, SaveOutlined } from '@ant-design/icons'
-import { GlassPage, GlassCard } from '@/components/ui'
-import { motion } from 'framer-motion'
+import { GlassPage } from '@/components/ui'
 
 import { promptApi, userConfigApi, UserConfig } from '@/services/api'
 
@@ -93,37 +93,12 @@ const RoleplayModePage: React.FC = () => {
     message.success('已恢复默认结束摘要提示词')
   }
 
-  if (loading) {
-    return (
-      <GlassPage>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <GlassCard>
-            <Spin /> <span style={{ marginLeft: 8 }}>加载中...</span>
-          </GlassCard>
-        </motion.div>
-      </GlassPage>
-    )
-  }
-
   return (
-    <GlassPage>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <GlassCard
-          title="情景模式"
-          extra={
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={handleResetPrompt} disabled={saving}>
-            恢复默认提示词
-          </Button>
-          <Button icon={<ReloadOutlined />} onClick={handleResetExitSummaryPrompt} disabled={saving}>
-            恢复默认结束摘要提示词
-          </Button>
-          <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving}>
-            保存
-          </Button>
-        </Space>
-      }
-    >
+    <GlassPage className="admin-page">
+      <AdminPageHeader title="情景模式" actions={
+        <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving} disabled={loading}>保存</Button>
+      } />
+      <Spin spinning={loading}>
       <Alert
         type="info"
         showIcon
@@ -133,14 +108,18 @@ const RoleplayModePage: React.FC = () => {
       />
 
       <Form form={form} layout="vertical">
-        <Form.Item label="聊天模式" name="chat_mode" rules={[{ required: true }]}>
+        <Card className="admin-context-card">
+          <Form.Item label="聊天模式" name="chat_mode" rules={[{ required: true }]}>
           <Radio.Group>
             <Radio.Button value="companion">AI伴侣模式</Radio.Button>
             <Radio.Button value="roleplay">情景演绎模式</Radio.Button>
           </Radio.Group>
-        </Form.Item>
+          </Form.Item>
+        </Card>
 
-        <Form.Item
+        <div className="admin-card-grid">
+          <Card extra={<Button icon={<ReloadOutlined />} onClick={handleResetPrompt} disabled={saving}>恢复默认提示词</Button>}>
+            <Form.Item
           label={
             <Space>
               <span>情景演绎提示词</span>
@@ -152,19 +131,21 @@ const RoleplayModePage: React.FC = () => {
           name="roleplay_prompt"
           rules={[{ required: true, message: '请输入情景演绎提示词' }]}
         >
-          <TextArea rows={18} style={{ fontFamily: 'monospace' }} />
-        </Form.Item>
-
-        <Form.Item
+          <TextArea autoSize={{ minRows: 8, maxRows: 14 }} style={{ fontFamily: 'monospace' }} />
+            </Form.Item>
+          </Card>
+          <Card extra={<Button icon={<ReloadOutlined />} onClick={handleResetExitSummaryPrompt} disabled={saving}>恢复默认摘要</Button>}>
+            <Form.Item
           label="情景结束摘要提示词"
           name="roleplay_exit_summary_prompt"
           rules={[{ required: true, message: '请输入情景结束摘要提示词' }]}
         >
-          <TextArea rows={10} style={{ fontFamily: 'monospace' }} />
-        </Form.Item>
+          <TextArea autoSize={{ minRows: 8, maxRows: 14 }} style={{ fontFamily: 'monospace' }} />
+            </Form.Item>
+          </Card>
+        </div>
       </Form>
-      </GlassCard>
-      </motion.div>
+      </Spin>
     </GlassPage>
   )
 }

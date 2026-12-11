@@ -13,7 +13,7 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const { verify } = useAuth()
-  const from = (location.state as any)?.from?.pathname || '/chat'
+  const from = (location.state as any)?.from?.pathname || '/settings'
 
   const handleVerify = async (values: { username: string; password: string }) => {
     setLoading(true)

@@ -1,3 +1,4 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Card,
@@ -40,7 +41,7 @@ import api from "@/services/api";
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { TextArea } = Input;
 const { Option } = Select;
 
@@ -66,6 +67,7 @@ type AccessControlConfig = {
 const AdminUsersPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
+  const [detailId, setDetailId] = useState<number | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUserSummary | null>(
     null,
   );
@@ -74,6 +76,7 @@ const AdminUsersPage: React.FC = () => {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewData, setPreviewData] = useState<any>(null);
   const [activeTab, setActiveTab] = useState("users");
+  const [configTab, setConfigTab] = useState("llm");
   const [addUserModalOpen, setAddUserModalOpen] = useState(false);
   const [addUserForm] = Form.useForm();
   const [configForm] = Form.useForm();
@@ -198,7 +201,7 @@ const AdminUsersPage: React.FC = () => {
     setSelectedUser(user);
     setConfigModalOpen(true);
     setConfigLoading(true);
-    setActiveTab("users");
+    setConfigTab("llm");
     try {
       const key = user.qq_user_id || String(user.id);
       const resp = await api.get(
@@ -283,6 +286,7 @@ const AdminUsersPage: React.FC = () => {
     try {
       const key = user.qq_user_id || String(user.id);
       await api.delete(`/admin/users/${encodeURIComponent(key)}`);
+      setDetailId((currentId) => (currentId === user.id ? null : currentId));
       message.success(`用户 ${user.nickname || user.username} 已删除`);
       loadUsers();
     } catch (e: any) {
@@ -333,240 +337,116 @@ const AdminUsersPage: React.FC = () => {
     }
   };
 
+  const detailUser = users.find((user) => user.id === detailId);
+  const detailSessionEntry = detailUser ? getLinyuSessionEntry(detailUser) : null;
+  const detailSession = detailSessionEntry?.[1];
+  const detailBoundAccounts = Array.isArray(detailSession?.bound_accounts)
+    ? detailSession.bound_accounts
+        .map((item: any) => item.display_name || item.account_name || item.remote_user_id)
+        .join("、")
+    : "";
+
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Title level={2}>多用户配置管理（管理员）</Title>
+        <AdminPageHeader title="多用户配置管理" actions={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddUserModalOpen(true)}>
+            添加QQ用户
+          </Button>
+        } />
 
-        <Card style={{ marginBottom: 16 }}>
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <Alert
-              message="配置说明"
-              description={
-                <div>
-                  <p>
-                    1.
-                    每个QQ用户可以有独立的配置覆盖，未设置的配置项将自动继承全局
-                    config.yaml 中的值。
-                  </p>
-                  <p>
-                    2.
-                    点击"编辑配置"为用户设置个性化配置，点击"预览配置"查看合并后的完整配置。
-                  </p>
-                  <p>3. 配置留空表示使用全局默认值。</p>
-                  <p>4. 白黑名单功能用于控制哪些QQ用户可以使用机器人。</p>
-                </div>
-              }
-              type="info"
-              showIcon
-            />
-            <Space wrap>
-              <Button type="primary" loading={loading} onClick={loadUsers}>
-                刷新用户列表
-              </Button>
-              <Button onClick={loadLinyuSessions}>刷新 Linyu 状态</Button>
-              <Button onClick={() => refreshLinyuSession()}>
-                热重载全部 Linyu 会话
-              </Button>
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() => setAddUserModalOpen(true)}
-              >
-                添加QQ用户
-              </Button>
-            </Space>
-          </Space>
-        </Card>
-
-        <Card>
-          <Tabs
-            activeKey={activeTab}
-            onChange={handleTabChange}
-            items={[
-              {
-                key: "users",
-                label: "用户列表",
-                children: (
+        <Tabs
+          className="admin-workspace"
+          activeKey={activeTab}
+          onChange={handleTabChange}
+          items={[
+            {
+              key: "users",
+              label: "用户列表",
+              children: (
+                <Card className="admin-list-card" title={
+                  <div className="admin-page-actions">
+                    <Button loading={loading} onClick={loadUsers}>刷新用户列表</Button>
+                    <Button onClick={loadLinyuSessions}>刷新 Linyu 状态</Button>
+                    <Button onClick={() => refreshLinyuSession()}>热重载全部 Linyu 会话</Button>
+                  </div>
+                }>
                   <Table
+                    className="admin-compact-table"
+                    size="small"
+                    tableLayout="fixed"
                     rowKey="id"
                     loading={loading}
                     dataSource={users}
                     columns={[
                       {
-                        title: "ID",
-                        dataIndex: "id",
-                        width: 80,
-                        render: (id) => <Text code>{id}</Text>,
+                        title: "用户",
+                        key: "user",
+                        render: (_: unknown, record: AdminUserSummary) => (
+                          <div className="admin-table-stack">
+                            <Button
+                              type="link"
+                              className="admin-table-detail-trigger"
+                              aria-haspopup="dialog"
+                              onClick={() => setDetailId(record.id)}
+                            >
+                              {record.nickname || record.username}
+                            </Button>
+                            <Text type="secondary" className="admin-table-secondary">
+                              {record.qq_user_id ? `QQ ${record.qq_user_id}` : "未绑定 QQ"}
+                            </Text>
+                          </div>
+                        ),
                       },
                       {
-                        title: "QQ号",
-                        dataIndex: "qq_user_id",
-                        width: 140,
-                        render: (qq) =>
-                          qq ? (
-                            <Tag color="blue">{qq}</Tag>
-                          ) : (
-                            <Text type="secondary">未绑定</Text>
-                          ),
-                      },
-                      {
-                        title: "Linyu 会话",
-                        dataIndex: "id",
-                        width: 240,
-                        render: (_id: number, record: AdminUserSummary) => {
-                          const sessionEntry = getLinyuSessionEntry(record);
-                          const session = sessionEntry?.[1];
-                          if (!session) {
-                            return <Text type="secondary">未启用</Text>;
-                          }
+                        title: "状态",
+                        key: "status",
+                        className: "admin-table-status",
+                        render: (_: unknown, record: AdminUserSummary) => {
+                          const session = getLinyuSessionEntry(record)?.[1];
+                          const sessionStatus = session?.connected
+                            ? { status: "success", text: "已连接" } as const
+                            : session?.running
+                              ? { status: "processing", text: "启动中" } as const
+                              : { status: "default", text: session ? "未连接" : "未启用" } as const;
                           return (
-                            <Space direction="vertical" size={2}>
-                              <Space size={6}>
-                                <Badge
-                                  status={
-                                    session.connected
-                                      ? "success"
-                                      : session.running
-                                        ? "processing"
-                                        : "default"
-                                  }
-                                />
-                                <Text>
-                                  {session.connected
-                                    ? "已连接"
-                                    : session.running
-                                      ? "启动中"
-                                      : "未连接"}
-                                </Text>
-                              </Space>
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                伴侣:{" "}
-                                {session.companion_name ||
-                                  session.companion_id ||
-                                  "未配置"}
-                              </Text>
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                Linyu:{" "}
-                                {session.ai_account_name ||
-                                  session.login_account ||
-                                  "未配置"}
-                              </Text>
-                              {Array.isArray(session.bound_accounts) &&
-                              session.bound_accounts.length > 0 ? (
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  用户:{" "}
-                                  {session.bound_accounts
-                                    .map(
-                                      (item: any) =>
-                                        item.display_name ||
-                                        item.account_name ||
-                                        item.remote_user_id,
-                                    )
-                                    .join("、")}
-                                </Text>
-                              ) : null}
-                              {session.last_error ? (
-                                <Tooltip title={session.last_error}>
-                                  <Text type="danger" style={{ fontSize: 12 }}>
-                                    最近错误
-                                  </Text>
-                                </Tooltip>
-                              ) : null}
-                            </Space>
+                            <div className="admin-table-stack">
+                              <Badge
+                                status={record.is_active ? "success" : "error"}
+                                text={record.is_active ? "启用" : "禁用"}
+                              />
+                              {record.is_admin ? <Tag color="red">管理员</Tag> : null}
+                              <Badge
+                                className="admin-table-session-badge"
+                                status={sessionStatus.status}
+                                text={<>Linyu <span>{sessionStatus.text}</span></>}
+                              />
+                            </div>
                           );
                         },
                       },
                       {
-                        title: "昵称",
-                        dataIndex: "nickname",
-                        width: 160,
-                        render: (nick, record) => nick || record.username,
-                      },
-                      {
-                        title: "状态",
-                        dataIndex: "is_active",
-                        width: 80,
-                        render: (active) =>
-                          active ? (
-                            <Badge status="success" text="启用" />
-                          ) : (
-                            <Badge status="error" text="禁用" />
-                          ),
-                      },
-                      {
-                        title: "管理员",
-                        dataIndex: "is_admin",
-                        width: 80,
-                        render: (isAdmin) =>
-                          isAdmin ? <Tag color="red">管理员</Tag> : null,
-                      },
-                      {
-                        title: "创建时间",
-                        dataIndex: "created_at",
-                        width: 180,
-                        render: (time) =>
-                          new Date(time).toLocaleString("zh-CN"),
-                      },
-                      {
                         title: "操作",
                         key: "action",
-                        width: 280,
-                        fixed: "right" as const,
-                        render: (_: any, record: AdminUserSummary) => (
-                          <Space size="small">
-                            <Button
-                              size="small"
-                              icon={<EyeOutlined />}
-                              onClick={() => previewMergedConfig(record)}
-                            >
-                              预览
-                            </Button>
-                            <Button
-                              type="primary"
-                              size="small"
-                              onClick={() => openConfigEditor(record)}
-                            >
-                              编辑配置
-                            </Button>
-                            <Button
-                              size="small"
-                              disabled={!getLinyuSessionEntry(record)}
-                              onClick={() => {
-                                const sessionEntry =
-                                  getLinyuSessionEntry(record);
-                                if (sessionEntry) {
-                                  refreshLinyuSession(sessionEntry[0]);
-                                }
-                              }}
-                            >
-                              重载 Linyu
-                            </Button>
-                            <Popconfirm
-                              title="确认删除"
-                              description={`确定要删除用户 ${record.nickname || record.username} 吗？此操作不可恢复！`}
-                              onConfirm={() => handleDeleteUser(record)}
-                              okText="确认"
-                              cancelText="取消"
-                            >
-                              <Button
-                                size="small"
-                                danger
-                                icon={<UserDeleteOutlined />}
-                              >
-                                删除
-                              </Button>
-                            </Popconfirm>
-                          </Space>
+                        className: "admin-table-actions",
+                        render: (_: unknown, record: AdminUserSummary) => (
+                          <Button
+                            type="primary"
+                            size="small"
+                            onClick={() => openConfigEditor(record)}
+                          >
+                            编辑配置
+                          </Button>
                         ),
                       },
                     ]}
                     pagination={{ pageSize: 20 }}
-                    scroll={{ x: 1100 }}
                   />
+                </Card>
                 ),
               },
               {
@@ -574,7 +454,7 @@ const AdminUsersPage: React.FC = () => {
                 label: "白黑名单",
                 icon: <SafetyOutlined />,
                 children: (
-                  <div>
+                  <Card className="admin-form-panel">
                     <Alert
                       message="访问控制说明"
                       description={
@@ -600,7 +480,7 @@ const AdminUsersPage: React.FC = () => {
 
                     <Form layout="vertical" initialValues={accessControl}>
                       <Row gutter={16}>
-                        <Col span={8}>
+                        <Col xs={24} md={8}>
                           <Form.Item label="启用访问控制">
                             <Switch
                               checked={accessControl.enabled}
@@ -610,7 +490,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={8}>
+                        <Col xs={24} md={8}>
                           <Form.Item label="控制模式">
                             <Select
                               value={accessControl.mode}
@@ -726,12 +606,105 @@ const AdminUsersPage: React.FC = () => {
                         />
                       </Form.Item>
                     </Form>
-                  </div>
+                  </Card>
+                ),
+              },
+              {
+                key: "help",
+                label: "配置说明",
+                children: (
+                  <Card className="admin-form-panel">
+                    <ul className="admin-help-list">
+                      <li>每个 QQ 用户可单独覆盖配置。留空的配置项继承全局默认值。</li>
+                      <li>点击“编辑配置”修改个人配置。点击用户名称打开详情，再点击“预览配置”查看合并后的结果。</li>
+                      <li>在白黑名单页管理可访问机器人的 QQ 用户。</li>
+                    </ul>
+                  </Card>
                 ),
               },
             ]}
           />
-        </Card>
+
+        <Modal
+          title="用户详情"
+          open={Boolean(detailUser)}
+          onCancel={() => setDetailId(null)}
+          footer={null}
+        >
+          {detailUser && (
+            <>
+              <Descriptions
+                className="admin-record-details"
+                column={1}
+                size="small"
+                items={[
+                  { key: "username", label: "用户名", children: detailUser.username },
+                  ...(detailUser.nickname
+                    ? [{ key: "nickname", label: "昵称", children: detailUser.nickname }]
+                    : []),
+                  { key: "qq", label: "QQ号", children: detailUser.qq_user_id || "未绑定" },
+                  { key: "id", label: "ID", children: detailUser.id },
+                  {
+                    key: "created",
+                    label: "创建时间",
+                    children: new Date(detailUser.created_at).toLocaleString("zh-CN"),
+                  },
+                  ...(detailSession ? [
+                    {
+                      key: "companion",
+                      label: "绑定伴侣",
+                      children: detailSession.companion_name || detailSession.companion_id || "未配置",
+                    },
+                    {
+                      key: "linyu",
+                      label: "Linyu 账号",
+                      children: detailSession.ai_account_name || detailSession.login_account || "未配置",
+                    },
+                    {
+                      key: "boundAccounts",
+                      label: "绑定用户",
+                      children: detailBoundAccounts || "未绑定",
+                    },
+                    ...(detailSession.last_error ? [{
+                      key: "lastError",
+                      label: "最近错误",
+                      children: <Text type="danger">{detailSession.last_error}</Text>,
+                    }] : []),
+                  ] : []),
+                ]}
+              />
+              <Space wrap>
+                <Button
+                  icon={<EyeOutlined />}
+                  onClick={() => {
+                    setDetailId(null);
+                    previewMergedConfig(detailUser);
+                  }}
+                >
+                  预览配置
+                </Button>
+                <Button
+                  disabled={!detailSessionEntry}
+                  onClick={() => {
+                    if (detailSessionEntry) refreshLinyuSession(detailSessionEntry[0]);
+                  }}
+                >
+                  重载 Linyu
+                </Button>
+                <Popconfirm
+                  title="确认删除"
+                  description={`确定要删除用户 ${detailUser.nickname || detailUser.username} 吗？此操作不可恢复！`}
+                  onConfirm={() => handleDeleteUser(detailUser)}
+                  okText="确认"
+                  cancelText="取消"
+                  classNames={{ container: "admin-record-confirm" }}
+                >
+                  <Button danger icon={<UserDeleteOutlined />}>删除</Button>
+                </Popconfirm>
+              </Space>
+            </>
+          )}
+        </Modal>
 
         {/* 添加用户弹窗 */}
         <Modal
@@ -795,10 +768,10 @@ const AdminUsersPage: React.FC = () => {
             style={{ marginBottom: 16 }}
           />
 
-          <Form form={configForm} layout="vertical">
+          <Form form={configForm} layout="vertical" clearOnDestroy>
             <Tabs
-              activeKey={activeTab}
-              onChange={setActiveTab}
+              activeKey={configTab}
+              onChange={setConfigTab}
               items={[
                 {
                   key: "llm",
@@ -806,7 +779,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["llm", "provider"]} label="提供商">
                             <Select placeholder="选择提供商" allowClear>
                               <Option value="openai">OpenAI</Option>
@@ -817,14 +790,14 @@ const AdminUsersPage: React.FC = () => {
                             </Select>
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["llm", "model"]} label="模型">
                             <Input placeholder="例如: gpt-4" allowClear />
                           </Form.Item>
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["llm", "temperature"]}
                             label="Temperature"
@@ -839,7 +812,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["llm", "max_tokens"]}
                             label="Max Tokens"
@@ -878,7 +851,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["tts", "enabled"]}
                             label="启用TTS"
@@ -887,14 +860,14 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["tts", "voice"]} label="语音">
                             <Input placeholder="语音名称" allowClear />
                           </Form.Item>
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["tts", "speed"]} label="语速">
                             <Input
                               type="number"
@@ -906,7 +879,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["tts", "pitch"]} label="音调">
                             <Input
                               type="number"
@@ -941,7 +914,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "enabled"]}
                             label="启用图像生成"
@@ -950,7 +923,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "provider"]}
                             label="主提供商"
@@ -971,7 +944,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "enable_fallback"]}
                             label="启用自动降级"
@@ -980,7 +953,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item noStyle shouldUpdate>
                             {({ getFieldValue }) => (
                               <Form.Item
@@ -1021,7 +994,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "modelscope", "api_key"]}
                             label="魔搭 API Key"
@@ -1032,7 +1005,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "modelscope", "model"]}
                             label="魔搭模型"
@@ -1045,7 +1018,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "yunwu", "api_key"]}
                             label="云舞 API Key"
@@ -1056,7 +1029,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "yunwu", "model"]}
                             label="云舞模型"
@@ -1066,7 +1039,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "yunwu", "api_base"]}
                             label="云舞 API 地址"
@@ -1077,7 +1050,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "yunwu", "timeout"]}
                             label="云舞超时（秒）"
@@ -1095,7 +1068,7 @@ const AdminUsersPage: React.FC = () => {
                         style={{ marginBottom: 16 }}
                       />
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "kling_api", "api_base"]}
                             label="kling-api 地址"
@@ -1106,7 +1079,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "kling_api", "api_key"]}
                             label="kling-api API Key"
@@ -1119,7 +1092,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "kling_api", "model"]}
                             label="kling-api 模型"
@@ -1127,7 +1100,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="kling-v2-1" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "kling_api", "size"]}
                             label="图片尺寸"
@@ -1137,7 +1110,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "kling_api", "timeout"]}
                             label="kling-api 超时（秒）"
@@ -1145,7 +1118,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input type="number" placeholder="180" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1164,7 +1137,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1176,7 +1149,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="web" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1200,7 +1173,7 @@ const AdminUsersPage: React.FC = () => {
                       </Form.Item>
                       <Divider titlePlacement="left">Image API 配置</Divider>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "image_api", "api_base"]}
                             label="Image API 地址"
@@ -1211,7 +1184,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "image_api", "api_key"]}
                             label="Image API Key"
@@ -1224,7 +1197,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "image_api", "model"]}
                             label="Image API 模型"
@@ -1235,7 +1208,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "image_api", "timeout"]}
                             label="Image API 超时（秒）"
@@ -1245,7 +1218,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "image_api", "ratio"]}
                             label="Image API 比例"
@@ -1253,7 +1226,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="1:1 / 9:16 / 16:9" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1292,7 +1265,7 @@ const AdminUsersPage: React.FC = () => {
                         GPT-Image 中转站配置
                       </Divider>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "gpt_image", "api_base"]}
                             label="GPT-Image 地址"
@@ -1303,7 +1276,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "gpt_image", "api_key"]}
                             label="GPT-Image API Key"
@@ -1316,7 +1289,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "gpt_image", "model"]}
                             label="GPT-Image 模型"
@@ -1324,7 +1297,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="gpt-image-2" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["image_generation", "gpt_image", "timeout"]}
                             label="GPT-Image 超时（秒）"
@@ -1337,7 +1310,7 @@ const AdminUsersPage: React.FC = () => {
                         GPT-Image Edits 配置
                       </Divider>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1352,7 +1325,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1369,7 +1342,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1381,7 +1354,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="gpt-image-2-all" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1395,7 +1368,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1407,7 +1380,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="1:1 / 9:16 / 16:9" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={[
                               "image_generation",
@@ -1478,7 +1451,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["video_generation", "enabled"]}
                             label="启用视频生成"
@@ -1487,7 +1460,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["video_generation", "video_api", "model"]}
                             label="视频模型"
@@ -1497,7 +1470,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["video_generation", "video_api", "api_base"]}
                             label="视频 API 地址"
@@ -1508,7 +1481,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["video_generation", "video_api", "api_key"]}
                             label="视频 API Key"
@@ -1521,7 +1494,7 @@ const AdminUsersPage: React.FC = () => {
                         </Col>
                       </Row>
                       <Row gutter={16}>
-                        <Col span={8}>
+                        <Col xs={24} md={8}>
                           <Form.Item
                             name={["video_generation", "video_api", "provider"]}
                             label="上游类型"
@@ -1532,7 +1505,7 @@ const AdminUsersPage: React.FC = () => {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={8}>
+                        <Col xs={24} md={8}>
                           <Form.Item
                             name={["video_generation", "video_api", "ratio"]}
                             label="比例"
@@ -1540,7 +1513,7 @@ const AdminUsersPage: React.FC = () => {
                             <Input placeholder="16:9" allowClear />
                           </Form.Item>
                         </Col>
-                        <Col span={8}>
+                        <Col xs={24} md={8}>
                           <Form.Item
                             name={["video_generation", "video_api", "duration"]}
                             label="时长（秒）"
@@ -1581,7 +1554,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["vision", "enabled"]}
                             label="启用视觉识别"
@@ -1590,7 +1563,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item name={["vision", "model"]} label="模型">
                             <Input placeholder="模型名称" allowClear />
                           </Form.Item>
@@ -1618,7 +1591,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["prompt_enhancer", "enabled"]}
                             label="启用增强"
@@ -1627,7 +1600,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["prompt_enhancer", "style"]}
                             label="风格"
@@ -1656,7 +1629,7 @@ const AdminUsersPage: React.FC = () => {
                   children: (
                     <div>
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["emotes", "enabled"]}
                             label="启用表情包"
@@ -1665,7 +1638,7 @@ const AdminUsersPage: React.FC = () => {
                             <Switch />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={["emotes", "probability"]}
                             label="发送概率"
@@ -1749,7 +1722,7 @@ const AdminUsersPage: React.FC = () => {
           ) : (
             <pre
               style={{
-                background: "#f5f5f5",
+                background: "var(--bg-primary)",
                 padding: 16,
                 borderRadius: 4,
                 overflow: "auto",

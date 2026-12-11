@@ -1,3 +1,4 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Form,
@@ -52,14 +53,15 @@ const renderASRSection = (
   handleSaveASR: () => Promise<void>
 ) => (
   <GlassCard
-    title="ASR 语音识别配置"
+    title="语音识别" className="admin-form-panel admin-sticky-form"
+    hover={false}
     extra={
       <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-        <Space>
+        <Space wrap>
           <Button icon={<ExperimentOutlined />} onClick={handleTestASRConnection} loading={asrTesting}>
             测试连接
           </Button>
-          <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveASR} loading={asrSaving}>
+          <Button type="primary" icon={<SaveOutlined />} aria-label="保存配置" onClick={handleSaveASR} loading={asrSaving}>
             保存配置
           </Button>
         </Space>
@@ -68,12 +70,12 @@ const renderASRSection = (
   >
     <Form form={asrForm} layout="vertical">
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="enabled" label="启用 ASR" valuePropName="checked">
             <Switch checkedChildren="启用" unCheckedChildren="禁用" />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="auto_send_to_llm"
             label="自动发送识别结果到 LLM"
@@ -82,7 +84,7 @@ const renderASRSection = (
             <Switch checkedChildren="是" unCheckedChildren="否" />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="provider"
             label="提供商"
@@ -98,12 +100,12 @@ const renderASRSection = (
       </Row>
 
       <Row gutter={16}>
-        <Col span={12}>
+        <Col xs={24} md={12}>
           <Form.Item name="processing_message" label="处理中提示语">
             <Input placeholder="正在识别语音..." />
           </Form.Item>
         </Col>
-        <Col span={12}>
+        <Col xs={24} md={12}>
           <Form.Item name="error_message" label="错误提示语">
             <Input placeholder="语音识别失败了呢" />
           </Form.Item>
@@ -131,7 +133,7 @@ const renderASRSection = (
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['siliconflow', 'model']}
                 label="模型"
@@ -150,7 +152,7 @@ const renderASRSection = (
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['siliconflow', 'timeout']}
                 label="超时时间（秒）"
@@ -181,7 +183,7 @@ const renderASRSection = (
             <Input.Password placeholder="请输入千问 DashScope API Key" />
           </Form.Item>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['qwen', 'model']}
                 label="模型"
@@ -196,7 +198,7 @@ const renderASRSection = (
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['qwen', 'timeout']}
                 label="超时时间（秒）"
@@ -230,7 +232,7 @@ const renderASRSection = (
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['assemblyai', 'model']}
                 label="模型"
@@ -245,7 +247,7 @@ const renderASRSection = (
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} md={12}>
               <Form.Item
                 name={['assemblyai', 'timeout']}
                 label="超时时间（秒）"
@@ -267,6 +269,7 @@ const TTSConfigPage: React.FC = () => {
   const [asrForm] = Form.useForm<ASRConfig>()
 
   const [ttsLoading, setTtsLoading] = useState(false)
+  const [ttsSection, setTtsSection] = useState('basic')
   const [ttsSaving, setTtsSaving] = useState(false)
   const [ttsTesting, setTtsTesting] = useState(false)
   const [synthesizing, setSynthesizing] = useState(false)
@@ -392,21 +395,26 @@ const TTSConfigPage: React.FC = () => {
     try {
       setTtsSaving(true)
       const values = await ttsForm.validateFields()
-      if (values?.provider === 'qwen') {
-        const apiKey = (values?.qwen?.api_key || '').trim()
-        const voiceId = (values?.qwen?.voice_id || '').trim()
+      if (values.provider === 'qwen') {
+        const apiKey = (values.qwen?.api_key || '').trim()
+        const voiceId = (values.qwen?.voice_id || '').trim()
         if (!apiKey) {
+          setTtsSection('qwen')
           message.error('请先填写千问 API Key（DashScope）')
           return
         }
         if (!voiceId) {
+          setTtsSection('qwen')
           message.error('请先上传声音复刻音频并创建音色（voice_id）')
           return
         }
       }
       await ttsConfigProxy.updateConfig(values)
       message.success('TTS 配置已保存')
-    } catch (error) {
+    } catch (error: any) {
+      const section = error?.errorFields?.[0]?.name?.[0]
+      if (section === 'qihang') setTtsSection('voice')
+      if (section === 'qwen') setTtsSection('qwen')
       message.error('保存 TTS 配置失败')
     } finally {
       setTtsSaving(false)
@@ -471,8 +479,14 @@ const TTSConfigPage: React.FC = () => {
       return
     }
 
+    if (!ttsForm.getFieldValue(['qwen', 'preferred_name'])) {
+      ttsForm.setFields([{ name: ['qwen', 'preferred_name'], errors: ['请输入音色名称'] }])
+      return
+    }
+
     try {
       setQwenCloning(true)
+      await ttsForm.validateFields([['qwen', 'preferred_name']])
       const qwenCfg = (ttsForm.getFieldValue('qwen') || {}) as any
       const data = await ttsApi.qwenVoiceClone({
         file: qwenVoiceFile,
@@ -496,6 +510,7 @@ const TTSConfigPage: React.FC = () => {
       message.success('声音复刻音色已创建/更新')
       setQwenVoiceFile(null)
     } catch (error: any) {
+      if (error?.errorFields) return
       const detail = error?.response?.data?.detail
       message.error(detail ? `声音复刻失败：${detail}` : '声音复刻失败')
     } finally {
@@ -558,31 +573,34 @@ const TTSConfigPage: React.FC = () => {
   }
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
+      <AdminPageHeader title="语音配置" />
       <Tabs
+        className="admin-workspace"
         defaultActiveKey="tts"
         items={[
           {
             key: 'tts',
-            label: 'TTS 语音合成配置',
+            label: 'TTS 语音合成',
             children: (
               <GlassCard
-                title="TTS 语音合成配置"
+                title="语音合成" className="admin-form-panel admin-sticky-form"
+                hover={false}
                 extra={
                   <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <Space>
+                    <Space wrap>
                       <Button icon={<ExperimentOutlined />} onClick={handleTestTTSConnection} loading={ttsTesting}>
                         测试连接
                       </Button>
                       <Button icon={<PlayCircleOutlined />} onClick={handleSynthesize} loading={synthesizing}>
                         测试听例句
                       </Button>
-                      <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveTTS} loading={ttsSaving}>
+                      <Button type="primary" icon={<SaveOutlined />} aria-label="保存配置" onClick={handleSaveTTS} loading={ttsSaving}>
                         保存配置
                       </Button>
                     </Space>
@@ -590,15 +608,15 @@ const TTSConfigPage: React.FC = () => {
                 }
               >
                 <Form form={ttsForm} layout="vertical">
-                  <Tabs defaultActiveKey="basic">
-                    <Tabs.TabPane tab="基础配置" key="basic">
+                  <Tabs activeKey={ttsSection} onChange={setTtsSection}>
+                    <Tabs.TabPane tab="基础配置" key="basic" className="admin-field-grid" forceRender>
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name="enabled" label="启用 TTS" valuePropName="checked">
                     <Switch checkedChildren="启用" unCheckedChildren="禁用" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name="probability"
                     label="触发概率"
@@ -643,7 +661,9 @@ const TTSConfigPage: React.FC = () => {
                 <Switch checkedChildren="允许" unCheckedChildren="禁止" />
               </Form.Item>
 
-              <Divider>随机播报</Divider>
+                    </Tabs.TabPane>
+                    <Tabs.TabPane tab="播报与音色" key="voice" className="admin-field-grid" forceRender>
+
 
               <Form.Item
                 name={['randomization', 'enabled']}
@@ -655,7 +675,7 @@ const TTSConfigPage: React.FC = () => {
               </Form.Item>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['randomization', 'full_probability']}
                     label="完整播报概率"
@@ -669,7 +689,7 @@ const TTSConfigPage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['randomization', 'partial_probability']}
                     label="部分句子概率"
@@ -683,7 +703,7 @@ const TTSConfigPage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['randomization', 'none_probability']}
                     label="静默概率"
@@ -700,7 +720,7 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name={['randomization', 'min_partial_sentences']}
                     label="部分播报最少句数"
@@ -714,7 +734,7 @@ const TTSConfigPage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name={['randomization', 'max_partial_sentences']}
                     label="部分播报最多句数"
@@ -755,7 +775,7 @@ const TTSConfigPage: React.FC = () => {
                   </Form.Item>
 
                   <Row gutter={16}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item
                         name={['qihang', 'model']}
                         label="模型"
@@ -766,7 +786,7 @@ const TTSConfigPage: React.FC = () => {
                         </Select>
                       </Form.Item>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item
                         name={['qihang', 'voice']}
                         label="语音角色"
@@ -827,7 +847,7 @@ const TTSConfigPage: React.FC = () => {
               )}
                     </Tabs.TabPane>
 
-                    <Tabs.TabPane tab="千问声音复刻" key="qwen">
+                    <Tabs.TabPane tab="千问声音复刻" key="qwen" className="admin-field-grid" forceRender>
               <Text type="secondary">
                 支持直接上传本地音频（Base64 DataURI）创建音色，无需公网 URL。
               </Text>
@@ -839,18 +859,17 @@ const TTSConfigPage: React.FC = () => {
               </Form.Item>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['qwen', 'model']} label="模型（target_model）" extra="声音复刻与语音合成必须使用同一个模型（推荐 qwen3-tts-vc-realtime-2025-11-27）">
                     <Input placeholder="qwen3-tts-vc-realtime-2025-11-27" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name={['qwen', 'preferred_name']}
                     label="音色名称（preferred_name）"
                     extra="用于创建音色的名称标识（例如：LiveTa）"
                     rules={[
-                      { required: true, message: '请输入音色名称' },
                       { pattern: /^[0-9A-Za-z_]{1,16}$/, message: '仅允许数字/字母/下划线，且不超过16字符' },
                     ]}
                   >
@@ -860,7 +879,7 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name={['qwen', 'customization_url']}
                     label="声音复刻接口地址（可选）"
@@ -869,7 +888,7 @@ const TTSConfigPage: React.FC = () => {
                     <Input placeholder="https://dashscope.aliyuncs.com/api/v1/services/audio/tts/customization" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name={['qwen', 'realtime_ws_url']}
                     label="实时合成 WS 地址（可选）"
@@ -881,7 +900,7 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['qwen', 'audio_format']} label="输出格式">
                     <Select placeholder="选择输出音频格式">
                       <Option value="mp3_44100">mp3_44100（推荐）</Option>
@@ -891,7 +910,7 @@ const TTSConfigPage: React.FC = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['qwen', 'timeout_millis']} label="合成超时（毫秒）">
                     <InputNumber min={3000} max={180000} style={{ width: '100%' }} />
                   </Form.Item>
@@ -899,12 +918,12 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['qwen', 'voice_id']} label="当前音色ID（voice_id）">
                     <Input readOnly placeholder="上传音频后自动生成/更新" />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} md={12}>
                   <Form.Item name={['qwen', 'voice_sample_file']} label="当前样本文件">
                     <Input readOnly placeholder="上传音频后自动填充" />
                   </Form.Item>
@@ -937,7 +956,7 @@ const TTSConfigPage: React.FC = () => {
               </Upload>
 
               <div style={{ marginTop: 12 }}>
-                <Space>
+                <Space wrap>
                   <Button type="primary" loading={qwenCloning} onClick={handleQwenVoiceClone}>
                     上传并创建/更新音色
                   </Button>
@@ -960,7 +979,7 @@ const TTSConfigPage: React.FC = () => {
               )}
                     </Tabs.TabPane>
 
-                    <Tabs.TabPane tab="分段配置" key="segment">
+                    <Tabs.TabPane tab="分段配置" key="segment" forceRender>
               <Form.Item
                 name={['segment_config', 'enabled']}
                 label="启用分段处理"
@@ -971,7 +990,7 @@ const TTSConfigPage: React.FC = () => {
               </Form.Item>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'strategy']} label="分段策略">
                     <Select>
                       <Option value="first">优先前段</Option>
@@ -980,12 +999,12 @@ const TTSConfigPage: React.FC = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'max_segments']} label="最大段数">
                     <InputNumber min={1} max={5} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'send_timing']} label="发送时机">
                     <Select>
                       <Option value="sync">同步</Option>
@@ -996,17 +1015,17 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'min_segment_length']} label="最小分段长度">
                     <InputNumber min={1} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'max_segment_length']} label="最大分段长度">
                     <InputNumber min={10} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['segment_config', 'interval_step']} label="分段间隔（秒）">
                     <InputNumber min={1} style={{ width: '100%' }} />
                   </Form.Item>
@@ -1015,12 +1034,12 @@ const TTSConfigPage: React.FC = () => {
 
               <Form.Item label="分段延迟范围（秒）">
                 <Row gutter={16}>
-                  <Col span={12}>
+                  <Col xs={24} md={12}>
                     <Form.Item name={['segment_config', 'delay_range', 0]} noStyle>
                       <InputNumber min={0} step={0.1} style={{ width: '100%' }} placeholder="最小延迟" />
                     </Form.Item>
                   </Col>
-                  <Col span={12}>
+                  <Col xs={24} md={12}>
                     <Form.Item name={['segment_config', 'delay_range', 1]} noStyle>
                       <InputNumber min={0} step={0.1} style={{ width: '100%' }} placeholder="最大延迟" />
                     </Form.Item>
@@ -1029,7 +1048,7 @@ const TTSConfigPage: React.FC = () => {
               </Form.Item>
                     </Tabs.TabPane>
 
-                    <Tabs.TabPane tab="文本清洗" key="cleaning">
+                    <Tabs.TabPane tab="文本清洗" key="cleaning" forceRender>
               <Form.Item
                 name={['text_cleaning', 'enabled']}
                 label="启用文本清洗"
@@ -1040,17 +1059,17 @@ const TTSConfigPage: React.FC = () => {
               </Form.Item>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['text_cleaning', 'remove_emoji']} label="移除 Emoji" valuePropName="checked">
                     <Switch checkedChildren="是" unCheckedChildren="否" />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['text_cleaning', 'remove_kaomoji']} label="移除颜文字" valuePropName="checked">
                     <Switch checkedChildren="是" unCheckedChildren="否" />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['text_cleaning', 'remove_action_text']}
                     label="移除动作描述"
@@ -1062,7 +1081,7 @@ const TTSConfigPage: React.FC = () => {
               </Row>
 
               <Row gutter={16}>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['text_cleaning', 'remove_brackets_content']}
                     label="移除括号内容"
@@ -1071,7 +1090,7 @@ const TTSConfigPage: React.FC = () => {
                     <Switch checkedChildren="是" unCheckedChildren="否" />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item
                     name={['text_cleaning', 'remove_markdown']}
                     label="移除 Markdown"
@@ -1080,7 +1099,7 @@ const TTSConfigPage: React.FC = () => {
                     <Switch checkedChildren="是" unCheckedChildren="否" />
                   </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col xs={24} md={8}>
                   <Form.Item name={['text_cleaning', 'max_length']} label="最大文本长度">
                     <InputNumber min={10} max={1000} style={{ width: '100%' }} />
                   </Form.Item>
@@ -1104,7 +1123,7 @@ const TTSConfigPage: React.FC = () => {
           },
           {
             key: 'asr',
-            label: 'ASR 语音识别配置',
+            label: 'ASR 语音识别',
             children: renderASRSection(
               asrForm,
               selectedAsrProvider,

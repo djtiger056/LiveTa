@@ -1,6 +1,7 @@
+import AdminPageHeader from '../components/ui/AdminPageHeader'
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert,
+  Tabs, Alert,
   Badge,
   Button,
   Card,
@@ -40,7 +41,7 @@ import {
 import { GlassPage, GlassCard } from "@/components/ui";
 import { motion } from "framer-motion";
 
-const { Title, Text, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 type FormValues = DailyScheduleGenConfig & { use_custom_llm?: boolean };
@@ -101,6 +102,8 @@ function fmtDatetime(iso: string | null | undefined): string {
 
 const DailySchedulePage: React.FC = () => {
   const [form] = Form.useForm<FormValues>();
+  const [activeTab, setActiveTab] = useState("today");
+  const [configTab, setConfigTab] = useState("rules");
   const [companions, setCompanions] = useState<LinyuAIAccount[]>([]);
   const [selectedAIId, setSelectedAIId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -237,7 +240,11 @@ const DailySchedulePage: React.FC = () => {
       message.success(`已保存 ${companionLabel(selectedCompanion)} 的作息配置`);
       await refreshStatus();
     } catch (err: any) {
-      if (err?.errorFields) return;
+      if (err?.errorFields) {
+        setActiveTab("settings");
+        setConfigTab("rules");
+        return;
+      }
       message.error(err?.response?.data?.detail || "保存失败，请检查表单内容");
     } finally {
       setSaving(false);
@@ -322,28 +329,34 @@ const DailySchedulePage: React.FC = () => {
   ];
 
   return (
-    <GlassPage>
+    <GlassPage className="admin-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Row
-          justify="space-between"
-          align="middle"
-          style={{ marginBottom: 16 }}
-        >
-          <Col>
-            <Title level={3} style={{ margin: 0 }}>
-              每日作息生成
-            </Title>
-            <Text type="secondary">
-              每个 AI
-              伴侣维护自己独立的全天作息表，生成结果会按伴侣隔离注入回复上下文。
-            </Text>
-          </Col>
-          <Col>
-            <Space>
+        <AdminPageHeader title="每日作息生成" />
+
+        <Card size="small" className="admin-context-card admin-sticky-actions">
+          <div className="admin-context-bar">
+            <div className="admin-context-picker">
+              <span>选择 AI 伴侣</span>
+              <Select
+                className="admin-scoped-select"
+                aria-label="选择 AI 伴侣"
+                placeholder="选择一个 AI 伴侣"
+                value={selectedAIId ?? undefined}
+                onChange={setSelectedAIId}
+                loading={loading}
+                options={companions.map((item) => ({
+                  value: item.id,
+                  label: `${companionLabel(item)} / ${platformLabel(item)}`,
+                }))}
+                optionFilterProp="label"
+                showSearch
+              />
+            </div>
+            <div className="admin-page-actions">
               <Button
                 icon={<ReloadOutlined />}
                 onClick={loadAll}
@@ -360,48 +373,22 @@ const DailySchedulePage: React.FC = () => {
               >
                 保存当前伴侣配置
               </Button>
-            </Space>
-          </Col>
-        </Row>
+            </div>
+          </div>
+          {!loading && !selectedCompanion && (
+            <Alert
+              className="admin-context-notice"
+              type="info"
+              showIcon
+              message="暂无可用伴侣"
+              description="请先到账号管理中创建至少一个 AI 伴侣，再回来配置独立作息。"
+            />
+          )}
+        </Card>
 
-        <Space direction="vertical" size="large" style={{ width: "100%" }}>
-          <Card title="选择 AI 伴侣" loading={loading}>
-            <Space direction="vertical" size={12} style={{ width: "100%" }}>
-              <Select
-                style={{ width: 420, maxWidth: "100%" }}
-                placeholder="选择一个 AI 伴侣"
-                value={selectedAIId ?? undefined}
-                onChange={setSelectedAIId}
-                loading={loading}
-                options={companions.map((item) => ({
-                  value: item.id,
-                  label: `${companionLabel(item)} / ${platformLabel(item)}`,
-                }))}
-                optionFilterProp="label"
-                showSearch
-              />
-
-              {selectedCompanion ? (
-                <Space wrap>
-                  <Tag color="blue">{companionLabel(selectedCompanion)}</Tag>
-                  <Text type="secondary">
-                    平台账号: {platformLabel(selectedCompanion)}
-                  </Text>
-                  <Text type="secondary">
-                    当前页面保存与生成的都是这个伴侣的独立作息
-                  </Text>
-                </Space>
-              ) : (
-                <Alert
-                  type="info"
-                  showIcon
-                  message="暂无可用伴侣"
-                  description="请先到账号管理中创建至少一个 AI 伴侣，再回来配置独立作息。"
-                />
-              )}
-            </Space>
-          </Card>
-
+        <Tabs className="admin-workspace" activeKey={activeTab} onChange={setActiveTab}>
+          <Tabs.TabPane tab="今日作息" key="today">
+            <div className="admin-stacked-panels">
           <Card
             title={
               <Space>
@@ -442,7 +429,7 @@ const DailySchedulePage: React.FC = () => {
             }
           >
             <Row gutter={24}>
-              <Col span={6}>
+              <Col xs={24} md={6}>
                 <Text type="secondary">当前伴侣</Text>
                 <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
                   {selectedCompanion
@@ -450,19 +437,19 @@ const DailySchedulePage: React.FC = () => {
                     : "未选择"}
                 </Paragraph>
               </Col>
-              <Col span={6}>
+              <Col xs={24} md={6}>
                 <Text type="secondary">生成日期</Text>
                 <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
                   {status?.date || "暂无"}
                 </Paragraph>
               </Col>
-              <Col span={6}>
+              <Col xs={24} md={6}>
                 <Text type="secondary">生成时间</Text>
                 <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
                   {fmtDatetime(status?.generated_at)}
                 </Paragraph>
               </Col>
-              <Col span={6}>
+              <Col xs={24} md={6}>
                 <Text type="secondary">时间段数量</Text>
                 <Paragraph style={{ marginBottom: 0, fontWeight: 500 }}>
                   {status?.slot_count ?? 0} 段
@@ -514,14 +501,19 @@ const DailySchedulePage: React.FC = () => {
             </Card>
           )}
 
-          <Form form={form} layout="vertical" initialValues={DEFAULT_CONFIG}>
+            </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane tab="生成配置" key="settings" forceRender>
+          <Form form={form} layout="vertical" initialValues={DEFAULT_CONFIG} className="admin-form-panel">
+            <Tabs activeKey={configTab} onChange={setConfigTab}>
+              <Tabs.TabPane tab="生成规则" key="rules" forceRender>
             <Card
               title="生成规则"
               loading={loading}
               style={{ marginBottom: 16 }}
             >
               <Row gutter={16}>
-                <Col span={4}>
+                <Col xs={24} md={4}>
                   <Form.Item
                     name="enabled"
                     label="启用自动生成"
@@ -534,7 +526,7 @@ const DailySchedulePage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} md={6}>
                   <Form.Item
                     name="timezone"
                     label="时区"
@@ -546,7 +538,7 @@ const DailySchedulePage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={7}>
+                <Col xs={24} md={7}>
                   <Form.Item
                     name="generate_window_start"
                     label="生成窗口开始"
@@ -562,7 +554,7 @@ const DailySchedulePage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col span={7}>
+                <Col xs={24} md={7}>
                   <Form.Item
                     name="generate_window_end"
                     label="生成窗口结束"
@@ -587,26 +579,22 @@ const DailySchedulePage: React.FC = () => {
               />
             </Card>
 
+              </Tabs.TabPane>
+              <Tabs.TabPane tab="人设注入" key="persona" forceRender>
             <Card
               title="人设注入"
               loading={loading}
               style={{ marginBottom: 16 }}
             >
-              <Row gutter={16}>
-                <Col span={6}>
-                  <Form.Item name="persona_name" label="人设名称">
-                    <Input placeholder="小馨" disabled={!selectedCompanionId} />
-                  </Form.Item>
-                </Col>
-                <Col span={18}>
-                  <Form.Item name="persona_desc" label="人设描述">
-                    <Input
-                      placeholder="温柔黏人的大三外语系女生，异地恋，校园生活..."
-                      disabled={!selectedCompanionId}
-                    />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <Form.Item name="persona_name" label="人设名称">
+                <Input placeholder="小馨" disabled={!selectedCompanionId} />
+              </Form.Item>
+              <Form.Item name="persona_desc" label="人设描述">
+                <Input
+                  placeholder="温柔黏人的大三外语系女生，异地恋，校园生活..."
+                  disabled={!selectedCompanionId}
+                />
+              </Form.Item>
               <Form.Item
                 name="prompt_template"
                 label={
@@ -626,6 +614,8 @@ const DailySchedulePage: React.FC = () => {
               </Form.Item>
             </Card>
 
+              </Tabs.TabPane>
+              <Tabs.TabPane tab="LLM 覆盖" key="llm" forceRender>
             <Card title="LLM 覆盖配置" loading={loading}>
               <Form.Item
                 name="use_custom_llm"
@@ -644,7 +634,7 @@ const DailySchedulePage: React.FC = () => {
                 <>
                   <Divider dashed />
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item name={["llm", "provider"]} label="提供商">
                         <Input
                           placeholder="openai / qwen / deepseek / siliconflow"
@@ -652,7 +642,7 @@ const DailySchedulePage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item name={["llm", "model"]} label="模型">
                         <Input
                           placeholder="gpt-4o-mini"
@@ -660,7 +650,7 @@ const DailySchedulePage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item name={["llm", "api_base"]} label="API 地址">
                         <Input
                           placeholder="https://api.openai.com/v1"
@@ -670,7 +660,7 @@ const DailySchedulePage: React.FC = () => {
                     </Col>
                   </Row>
                   <Row gutter={16}>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item name={["llm", "api_key"]} label="API Key">
                         <Input.Password
                           placeholder="sk-..."
@@ -678,7 +668,7 @@ const DailySchedulePage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         name={["llm", "temperature"]}
                         label="Temperature"
@@ -693,7 +683,7 @@ const DailySchedulePage: React.FC = () => {
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={8}>
+                    <Col xs={24} md={8}>
                       <Form.Item
                         name={["llm", "max_tokens"]}
                         label="Max Tokens"
@@ -721,8 +711,11 @@ const DailySchedulePage: React.FC = () => {
                 />
               )}
             </Card>
+              </Tabs.TabPane>
+            </Tabs>
           </Form>
-        </Space>
+          </Tabs.TabPane>
+        </Tabs>
       </motion.div>
     </GlassPage>
   );
